@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id" class="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TitikKumpul - Cari Titik Tengah &amp; Spot Nongkrong Adil</title>
+  <title>TitikKumpul — Biro Kartografi & Titik Temu Adil</title>
 
-  <!-- Google Fonts: Plus Jakarta Sans -->
+  <!-- Google Fonts: Plus Jakarta Sans + IBM Plex Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -19,6 +19,7 @@
         extend: {
           fontFamily: {
             sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'monospace'],
           },
         },
       },
@@ -33,64 +34,142 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
+    /* =========================================================================
+       SWISS-INDONESIAN FIELD ATLAS DESIGN TOKENS
+       1. Kertas Topografi (Light Mode): #F4F1EA / #FFFFFF / #D6CFC2 / #14171A / #D9381E / #1B6B50
+       2. Navigasi Malam (Dark Mode):    #0E1216 / #151A20 / #2A333E / #EFECE6 / #F05238 / #2EA078
+       ========================================================================= */
+    :root {
+      --bg-paper: #F4F1EA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EAE5DA;
+      --bg-hover: #DFD9CB;
+      --border-hairline: #D6CFC2;
+      --border-strong: #B8B0A0;
+      --text-ink: #14171A;
+      --text-secondary: #484E54;
+      --text-muted: #727980;
+      --accent-vermilion: #D9381E;
+      --accent-vermilion-hover: #BF2E16;
+      --accent-emerald: #1B6B50;
+      --accent-amber: #B86B11;
+      --shadow-instrument: 0 12px 32px -6px rgba(20, 23, 26, 0.14), 0 2px 6px -1px rgba(20, 23, 26, 0.08);
+    }
+
+    html.dark {
+      --bg-paper: #0E1216;
+      --bg-surface: #151A20;
+      --bg-subtle: #1D242C;
+      --bg-hover: #252E38;
+      --border-hairline: #2A333E;
+      --border-strong: #3D4958;
+      --text-ink: #EFECE6;
+      --text-secondary: #A3ACB6;
+      --text-muted: #6F7985;
+      --accent-vermilion: #F05238;
+      --accent-vermilion-hover: #FF644A;
+      --accent-emerald: #2EA078;
+      --accent-amber: #E5962E;
+      --shadow-instrument: 0 16px 38px -6px rgba(0, 0, 0, 0.65), 0 2px 8px -1px rgba(0, 0, 0, 0.45);
+    }
+
     html, body {
       height: 100%;
       width: 100%;
       margin: 0;
       padding: 0;
       overflow: hidden;
+      background-color: var(--bg-paper);
+      color: var(--text-ink);
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Architectural Cartographic Surfaces */
+    .atlas-paper { background-color: var(--bg-paper); }
+    .atlas-surface { background-color: var(--bg-surface); }
+    .atlas-subtle { background-color: var(--bg-subtle); }
+    .atlas-hover:hover { background-color: var(--bg-hover); }
+    .border-hairline { border-color: var(--border-hairline); }
+    .border-strong { border-color: var(--border-strong); }
+    .text-ink { color: var(--text-ink); }
+    .text-ink-secondary { color: var(--text-secondary); }
+    .text-ink-muted { color: var(--text-muted); }
+    .shadow-instrument { box-shadow: var(--shadow-instrument); }
+
+    .btn-vermilion {
+      background-color: var(--accent-vermilion);
+      color: #FFFFFF;
+    }
+    .btn-vermilion:hover {
+      background-color: var(--accent-vermilion-hover);
     }
 
     /* Custom Scrollbar */
     .custom-scroll::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
+      width: 4px;
+      height: 4px;
     }
     .custom-scroll::-webkit-scrollbar-track {
       background: transparent;
     }
     .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.35);
+      background: var(--border-strong);
       border-radius: 9999px;
     }
-    .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(148, 163, 184, 0.6);
-    }
 
-    /* Leaflet Styling */
+    /* Leaflet Full-Bleed Map Styling */
     .leaflet-container {
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
       z-index: 1;
-      background: #090d16;
+      background: #0B0F14;
     }
-    .leaflet-tile-pane {
-      transition: filter 0.25s ease;
+    /* High-contrast crisp overlay styling for Satellite Hybrid Road & Place Labels */
+    .hybrid-road-pane {
+      pointer-events: none !important;
+      filter: contrast(122%) saturate(118%) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
     }
-    /* Dark Mode Filter ONLY on Street Map Tiles (Markers, Routes & Wave Canvas stay vibrant) */
-    .dark-map .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(94%) saturate(85%);
+    .hybrid-label-pane {
+      pointer-events: none !important;
+      filter: contrast(125%) brightness(106%) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.92));
     }
     .leaflet-control-attribution {
-      font-size: 10px !important;
-      background: rgba(15, 23, 42, 0.78) !important;
-      color: #94a3b8 !important;
-      backdrop-filter: blur(6px);
-      border-top-left-radius: 8px;
+      font-family: 'IBM Plex Mono', monospace !important;
+      font-size: 9.5px !important;
+      background: var(--bg-surface) !important;
+      color: var(--text-muted) !important;
+      border-top: 1px solid var(--border-hairline) !important;
+      border-left: 1px solid var(--border-hairline) !important;
+      border-top-left-radius: 6px;
       padding: 2px 7px !important;
     }
     .leaflet-control-attribution a {
-      color: #38bdf8 !important;
+      color: var(--text-secondary) !important;
+      text-decoration: underline;
     }
-    html:not(.dark) .leaflet-container {
-      background: #e2e8f0;
+    .leaflet-bar {
+      border: 1px solid var(--border-hairline) !important;
+      border-radius: 8px !important;
+      overflow: hidden;
+      box-shadow: var(--shadow-instrument) !important;
     }
-    html:not(.dark) .leaflet-control-attribution {
-      background: rgba(255, 255, 255, 0.85) !important;
-      color: #475569 !important;
+    .leaflet-bar a {
+      background-color: var(--bg-surface) !important;
+      color: var(--text-ink) !important;
+      border-bottom: 1px solid var(--border-hairline) !important;
+      width: 32px !important;
+      height: 32px !important;
+      line-height: 30px !important;
+    }
+    .leaflet-bar a:hover {
+      background-color: var(--bg-subtle) !important;
     }
 
-    /* Synchronized High-DPI HTML5 Canvas for Wave Animation */
+    /* Synchronized High-DPI HTML5 Canvas for 3-Phase Radar Wave Animation */
     #wave-canvas {
       position: absolute;
       inset: 0;
@@ -100,7 +179,7 @@
       z-index: 380;
     }
 
-    /* Numbered Participant Pin Marker */
+    /* Numbered Cartographic Participant Pin */
     .participant-pin-wrap {
       position: relative;
       display: flex;
@@ -114,49 +193,51 @@
       cursor: grabbing;
     }
     .participant-pin-circle {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 9999px;
-      border: 3px solid #ffffff;
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 13px;
+      border: 2.5px solid #FFFFFF;
+      color: #FFFFFF;
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
-      transition: transform 0.18s ease;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.34);
+      transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .participant-pin-wrap:hover .participant-pin-circle {
-      transform: scale(1.12);
+      transform: scale(1.1);
     }
     .participant-pin-tail {
       width: 0;
       height: 0;
-      border-left: 6px solid transparent;
-      border-right: 6px solid transparent;
-      border-top-width: 8px;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top-width: 7px;
       border-top-style: solid;
       margin-top: -1px;
     }
     .participant-pin-label {
       margin-top: 3px;
-      padding: 2px 8px;
-      border-radius: 9999px;
-      background: rgba(15, 23, 42, 0.9);
-      color: #f8fafc;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      color: var(--text-ink);
       font-size: 11px;
       font-weight: 700;
       white-space: nowrap;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
     }
 
-    /* Midpoint Beacon Marker */
+    /* Draggable Midpoint Target-Lock Beacon */
     @keyframes midpointPulseRing {
       0% {
-        transform: scale(0.75);
-        opacity: 0.9;
+        transform: scale(0.85);
+        opacity: 0.85;
       }
       100% {
         transform: scale(2.4);
@@ -169,54 +250,64 @@
       flex-direction: column;
       align-items: center;
       transform: translate(-50%, -50%);
-      pointer-events: auto;
+      cursor: grab;
+      user-select: none;
+    }
+    .midpoint-beacon-wrap:active {
+      cursor: grabbing;
     }
     .midpoint-pulse-ring {
       position: absolute;
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
       border-radius: 9999px;
-      background: radial-gradient(circle, rgba(251, 191, 36, 0.55) 0%, rgba(16, 185, 129, 0) 70%);
-      animation: midpointPulseRing 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+      border: 2px solid var(--accent-vermilion);
+      background: rgba(217, 56, 30, 0.14);
+      animation: midpointPulseRing 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
       pointer-events: none;
     }
     .midpoint-core {
       position: relative;
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
       border-radius: 9999px;
-      background: linear-gradient(135deg, #f59e0b, #10b981);
-      border: 3px solid #ffffff;
-      color: #ffffff;
+      background: #14171A;
+      border: 2.5px solid var(--accent-vermilion);
+      color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 24px rgba(16, 185, 129, 0.7), 0 8px 20px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.44);
     }
     .midpoint-badge {
       margin-top: 5px;
-      padding: 3px 10px;
-      border-radius: 9999px;
-      background: linear-gradient(90deg, rgba(15, 23, 42, 0.95), rgba(6, 78, 59, 0.95));
-      color: #fde68a;
+      padding: 3px 9px;
+      border-radius: 5px;
+      background: #14171A;
+      color: #F4F1EA;
       font-size: 11px;
-      font-weight: 800;
-      white-space: nowrap;
-      border: 1px solid rgba(251, 191, 36, 0.55);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
-    }
-
-    /* Route Distance Badge */
-    .route-pill-badge {
-      padding: 2px 8px;
-      border-radius: 9999px;
-      background: rgba(15, 23, 42, 0.9);
-      color: #e2e8f0;
-      font-size: 10px;
       font-weight: 700;
       white-space: nowrap;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--accent-vermilion);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.38);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Route Distance Pill Badge */
+    .route-pill-badge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      color: var(--text-ink);
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
       transform: translate(-50%, -50%);
     }
 
@@ -224,263 +315,279 @@
     .spot-pin-dot {
       width: 28px;
       height: 28px;
-      border-radius: 9999px;
-      background: #10b981;
-      border: 2.5px solid #ffffff;
-      color: #ffffff;
-      font-size: 13px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: 2px solid var(--accent-emerald);
+      color: var(--accent-emerald);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
       transform: translate(-50%, -50%);
-      transition: transform 0.15s ease;
+      transition: transform 0.15s ease, background-color 0.15s ease;
     }
     .spot-pin-dot:hover {
-      transform: translate(-50%, -50%) scale(1.18);
+      transform: translate(-50%, -50%) scale(1.15);
+      background: var(--accent-emerald);
+      color: #FFFFFF;
     }
 
-    /* Sidebar Collapse Transition on Desktop & Sheet Transition on Mobile */
+    /* Floating Left Dock (410px on Desktop) & Responsive Bottom Sheet on Mobile */
     @media (min-width: 768px) {
-      #sidebar-panel {
-        width: 410px;
-        transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      #floating-dock {
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
       }
-      #sidebar-panel.desktop-collapsed {
-        width: 0px !important;
-        min-width: 0px !important;
+      #floating-dock.desktop-collapsed {
+        transform: translateX(calc(-100% - 24px));
         opacity: 0;
-        border-right-width: 0px;
         pointer-events: none;
       }
     }
     @media (max-width: 767px) {
-      #sidebar-panel {
-        transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      #floating-dock {
+        transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       }
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+<body>
 
-  <div class="relative w-full h-full overflow-hidden flex flex-col md:flex-row">
+  <!-- ==================== FULL-BLEED 100VW x 100VH MAP CANVAS ==================== -->
+  <div class="relative w-screen h-screen overflow-hidden">
+    <!-- Leaflet Interactive Map -->
+    <div id="map" class="w-full h-full"></div>
 
-    <!-- ==================== SIDE-BY-SIDE / MOBILE SHEET SIDEBAR ==================== -->
+    <!-- Synchronized High-DPI HTML5 Canvas for 3-Phase Radar Wave Animation -->
+    <canvas id="wave-canvas"></canvas>
+
+    <!-- ==================== FLOATING LEFT DOCK (410PX DESKTOP) / BOTTOM SHEET (MOBILE) ==================== -->
     <aside
-      id="sidebar-panel"
-      class="order-2 md:order-1 z-[520] w-full md:w-[410px] md:shrink-0 h-[52vh] md:h-full bg-slate-900/95 dark:bg-slate-900/95 backdrop-blur-2xl border-t md:border-t-0 md:border-r border-slate-700/80 rounded-t-3xl md:rounded-none shadow-2xl flex flex-col overflow-hidden"
+      id="floating-dock"
+      class="fixed bottom-0 left-0 right-0 h-[52vh] md:top-3.5 md:bottom-3.5 md:left-3.5 md:right-auto md:w-[410px] md:h-auto z-[520] atlas-surface border-t md:border border-hairline rounded-t-2xl md:rounded-xl shadow-instrument flex flex-col overflow-hidden"
     >
       <!-- Mobile Bottom Sheet Handle -->
       <div
         onclick="cycleMobileSheet()"
-        class="md:hidden flex flex-col items-center justify-center pt-2.5 pb-1.5 cursor-pointer select-none border-b border-slate-800"
+        class="md:hidden flex flex-col items-center justify-center pt-2.5 pb-1.5 cursor-pointer select-none border-b border-hairline shrink-0"
       >
-        <div class="w-11 h-1.5 rounded-full bg-slate-700 mb-1"></div>
-        <span id="mobile-sheet-label" class="text-[11px] font-semibold text-slate-400">
-          Ketuk untuk ubah tinggi panel
+        <div class="w-10 h-1 rounded-full bg-stone-400/60 mb-1"></div>
+        <span class="font-mono text-[10px] font-semibold tracking-wider uppercase text-ink-muted">
+          Ketuk untuk Ubah Tinggi Panel
         </span>
       </div>
 
-      <!-- Header -->
-      <header class="px-4 sm:px-5 pt-3 md:pt-4 pb-3 border-b border-slate-800/90 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-400 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
-            <i data-lucide="radar" class="w-5 h-5"></i>
+      <!-- Swiss-Indonesian Field Atlas Header -->
+      <header class="px-4 pt-3.5 pb-3 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Precision Crosshair & Survey Emblem -->
+          <div class="w-9 h-9 rounded-lg atlas-subtle border border-strong flex items-center justify-center shrink-0" style="color: var(--accent-vermilion);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <circle cx="12" cy="12" r="8.5" stroke-dasharray="2.5 2.5" />
+              <line x1="12" y1="1.5" x2="12" y2="5" />
+              <line x1="12" y1="19" x2="12" y2="22.5" />
+              <line x1="1.5" y1="12" x2="5" y2="12" />
+              <line x1="19" y1="12" x2="22.5" y2="12" />
+            </svg>
           </div>
-          <div>
-            <div class="flex items-center gap-1.5">
-              <h1 class="text-lg font-extrabold tracking-tight bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base font-extrabold tracking-tight text-ink truncate">
                 TitikKumpul
               </h1>
-              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                GRATIS
+              <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded atlas-subtle text-ink-secondary border border-hairline shrink-0">
+                ATLAS
               </span>
             </div>
-            <p class="text-[11px] text-slate-400">
-              Taruh titik di peta &amp; temukan titik tengah adil
+            <p class="text-[11px] text-ink-secondary truncate">
+              Biro Kartografi &amp; Navigasi Kota
             </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 shrink-0">
           <button
             onclick="loadDemoFourPoints()"
-            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 transition flex items-center gap-1.5"
-            title="Muat 4 contoh titik di Jakarta"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold atlas-subtle atlas-hover text-ink border border-hairline transition flex items-center gap-1.5"
+            title="Muat 4 titik contoh di Jabodetabek"
           >
-            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <i data-lucide="compass" class="w-3.5 h-3.5" style="color: var(--accent-vermilion);"></i>
             <span>Contoh (4 Titik)</span>
           </button>
 
           <button
             onclick="toggleMapTheme()"
-            class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
-            title="Ganti Tema Peta Gelap / Terang"
+            class="p-2 rounded-lg atlas-subtle atlas-hover text-ink-secondary border border-hairline transition"
+            title="Ganti Tema Kertas Topografi / Navigasi Malam"
           >
-            <i data-lucide="sun" id="theme-toggle-icon" class="w-4 h-4"></i>
+            <i data-lucide="moon" id="theme-toggle-icon" class="w-4 h-4"></i>
           </button>
         </div>
       </header>
 
-      <!-- Primary Signature CTA: CARI TITIK TENGAH -->
-      <div class="px-4 sm:px-5 pt-3 pb-2.5 bg-slate-900/60 border-b border-slate-800/80 space-y-2">
+      <!-- Primary CTA & Segmented Navigation -->
+      <div class="px-4 py-3 atlas-paper border-b border-hairline space-y-2.5 shrink-0">
         <button
           id="find-midpoint-cta"
           onclick="triggerFindMidpoint()"
-          class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-sky-500 to-emerald-500 hover:from-indigo-500 hover:via-sky-400 hover:to-emerald-400 text-white font-extrabold text-sm shadow-lg shadow-indigo-600/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+          class="w-full py-2.5 px-4 rounded-lg btn-vermilion font-bold text-xs sm:text-sm tracking-tight transition-transform active:scale-[0.985] flex items-center justify-center gap-2"
         >
-          <i data-lucide="radio" class="w-4 h-4 animate-pulse"></i>
+          <i data-lucide="crosshair" class="w-4 h-4"></i>
           <span>Cari Titik Tengah</span>
         </button>
 
-        <!-- Sub-navigation Tabs -->
-        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-800/90 border border-slate-700/70">
+        <!-- Sub-Navigation Tabs -->
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg atlas-subtle border border-hairline">
           <button
             onclick="switchSidebarTab('pins')"
             id="nav-tab-pins"
-            class="py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-slate-700 text-white shadow-xs"
+            class="py-1.5 px-2 rounded-md text-xs font-bold transition flex items-center justify-center gap-1.5 atlas-surface text-ink border border-hairline"
           >
-            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-400"></i>
-            <span>Titik (<span id="pin-count-badge">0</span>)</span>
+            <i data-lucide="map-pin" class="w-3.5 h-3.5" style="color: var(--accent-vermilion);"></i>
+            <span>Titik (<span id="pin-count-badge" class="font-mono tabular-nums">0</span>)</span>
           </button>
           <button
             onclick="switchSidebarTab('spots')"
             id="nav-tab-spots"
-            class="py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white"
+            class="py-1.5 px-2 rounded-md text-xs font-semibold transition flex items-center justify-center gap-1.5 text-ink-secondary hover:text-ink"
           >
-            <i data-lucide="coffee" class="w-3.5 h-3.5 text-emerald-400"></i>
-            <span>Spot (<span id="spot-count-badge">0</span>)</span>
+            <i data-lucide="coffee" class="w-3.5 h-3.5" style="color: var(--accent-emerald);"></i>
+            <span>Spot (<span id="spot-count-badge" class="font-mono tabular-nums">0</span>)</span>
           </button>
           <button
             onclick="switchSidebarTab('share')"
             id="nav-tab-share"
-            class="py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white"
+            class="py-1.5 px-2 rounded-md text-xs font-semibold transition flex items-center justify-center gap-1.5 text-ink-secondary hover:text-ink"
           >
-            <i data-lucide="share-2" class="w-3.5 h-3.5 text-amber-400"></i>
+            <i data-lucide="send" class="w-3.5 h-3.5" style="color: var(--accent-amber);"></i>
             <span>Undangan</span>
           </button>
         </div>
       </div>
 
-      <!-- Scrollable Content Body -->
-      <div class="flex-1 overflow-y-auto custom-scroll px-4 sm:px-5 py-3.5 space-y-3.5">
+      <!-- Scrollable Studio Body -->
+      <div class="flex-1 overflow-y-auto custom-scroll px-4 py-3.5 space-y-3.5">
 
-        <!-- ==================== TAB 1: DAFTAR TITIK & SKOR KEADILAN ==================== -->
+        <!-- ==================== TAB 1: TITIK PESERTA & ANALISIS KEADILAN ==================== -->
         <section id="panel-tab-pins" class="space-y-3.5">
 
-          <!-- Active Midpoint / Fairness Summary Card (Revealed when midpoint is computed) -->
-          <div id="midpoint-result-card" class="hidden p-3.5 rounded-2xl bg-gradient-to-br from-slate-800/95 to-slate-900 border border-emerald-500/40 shadow-lg space-y-3">
+          <!-- Active Midpoint & Fairness Telemetry Card -->
+          <div id="midpoint-result-card" class="hidden p-3.5 rounded-lg atlas-surface border border-strong space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    🎯 Titik Kumpul Terpilih
+                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider atlas-subtle text-ink border border-hairline">
+                    <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-vermilion);"></span>
+                    Titik Kumpul
                   </span>
-                  <span id="routing-mode-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300">
+                  <span id="routing-mode-badge" class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded atlas-subtle text-ink-secondary border border-hairline">
                     Rute OSRM
                   </span>
                 </div>
-                <h2 id="midpoint-venue-title" class="text-sm font-extrabold text-white mt-1 truncate">
-                  Titik Tengah Geografis
+                <h2 id="midpoint-venue-title" class="text-sm font-extrabold text-ink mt-1.5 truncate">
+                  Titik Tengah Adil
                 </h2>
-                <p id="midpoint-venue-subtitle" class="text-[11px] text-slate-400 truncate">
-                  Menghitung alamat sekitar...
+                <p id="midpoint-venue-subtitle" class="text-[11px] text-ink-secondary truncate">
+                  Memuat koordinat wilayah...
+                </p>
+                <p id="midpoint-coords-mono" class="font-mono tabular-nums text-[10px] text-ink-muted mt-0.5">
+                  -6.20880, 106.84560
                 </p>
               </div>
               <button
                 onclick="focusMidpoint()"
-                class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 shrink-0"
-                title="Fokus ke Titik Tengah"
+                class="p-2 rounded-lg atlas-subtle atlas-hover text-ink border border-hairline shrink-0"
+                title="Pusatkan kamera ke titik kumpul"
               >
-                <i data-lucide="crosshair" class="w-4 h-4"></i>
+                <i data-lucide="locate" class="w-4 h-4"></i>
               </button>
             </div>
 
-            <!-- Fairness Index Bar (0 - 100%) -->
-            <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                  <i data-lucide="scale" class="w-3.5 h-3.5 text-emerald-400"></i>
-                  Skor Keadilan Jarak &amp; Waktu
+            <!-- Fairness Score & Monospace Telemetry -->
+            <div class="p-2.5 rounded-lg atlas-paper border border-hairline space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-ink-secondary flex items-center gap-1.5">
+                  <i data-lucide="scale" class="w-3.5 h-3.5" style="color: var(--accent-emerald);"></i>
+                  Analisis Skor Keadilan
                 </span>
-                <span id="fairness-percent-text" class="text-xs font-extrabold text-emerald-400">
+                <span id="fairness-percent-text" class="font-mono tabular-nums text-xs font-bold shrink-0" style="color: var(--accent-emerald);">
                   94% Sangat Adil
                 </span>
               </div>
-              <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                <div id="fairness-progress-bar" class="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500" style="width: 94%"></div>
+              <div class="w-full h-1.5 rounded-full atlas-subtle overflow-hidden">
+                <div id="fairness-progress-bar" class="h-full rounded-full transition-all duration-500" style="width: 94%; background-color: var(--accent-emerald);"></div>
               </div>
-              <div class="grid grid-cols-3 gap-1.5 pt-1 text-center">
-                <div class="p-1.5 rounded-lg bg-slate-900">
-                  <div class="text-[10px] text-slate-400 whitespace-nowrap">Rata² Jarak</div>
-                  <div id="metric-avg-km" class="text-xs font-extrabold text-white whitespace-nowrap">- km</div>
+              <div class="grid grid-cols-3 gap-1.5 pt-0.5 text-center">
+                <div class="p-1.5 rounded atlas-surface border border-hairline">
+                  <div class="text-[10px] text-ink-muted whitespace-nowrap">Rata² Jarak</div>
+                  <div id="metric-avg-km" class="font-mono tabular-nums text-xs font-bold text-ink whitespace-nowrap">- km</div>
                 </div>
-                <div class="p-1.5 rounded-lg bg-slate-900">
-                  <div class="text-[10px] text-slate-400 whitespace-nowrap">Rata² Waktu</div>
-                  <div id="metric-avg-min" class="text-xs font-extrabold text-sky-300 whitespace-nowrap">- mnt</div>
+                <div class="p-1.5 rounded atlas-surface border border-hairline">
+                  <div class="text-[10px] text-ink-muted whitespace-nowrap">Rata² Waktu</div>
+                  <div id="metric-avg-min" class="font-mono tabular-nums text-xs font-bold text-ink whitespace-nowrap">- mnt</div>
                 </div>
-                <div class="p-1.5 rounded-lg bg-slate-900">
-                  <div class="text-[10px] text-slate-400 whitespace-nowrap">Selisih Waktu</div>
-                  <div id="metric-diff-min" class="text-xs font-extrabold text-amber-300 whitespace-nowrap">- mnt</div>
+                <div class="p-1.5 rounded atlas-surface border border-hairline">
+                  <div class="text-[10px] text-ink-muted whitespace-nowrap">Selisih Maks</div>
+                  <div id="metric-diff-min" class="font-mono tabular-nums text-xs font-bold text-ink whitespace-nowrap">- mnt</div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- List Header & Clear Action -->
+          <!-- Participant List Header & Quick Actions -->
           <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-              Titik Peserta di Peta
+            <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+              Titik Peserta (<span id="rsvp-ready-summary" class="tabular-nums">0/0 Siap</span>)
             </span>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2.5">
               <button
                 onclick="addMyLocationPin()"
-                class="text-xs font-bold text-sky-400 hover:text-sky-300 flex items-center gap-1"
+                class="text-xs font-bold text-ink hover:opacity-80 flex items-center gap-1"
               >
-                <i data-lucide="locate" class="w-3.5 h-3.5"></i>
+                <i data-lucide="navigation" class="w-3 h-3" style="color: var(--accent-vermilion);"></i>
                 <span>+ GPS Saya</span>
               </button>
               <button
                 onclick="clearAllPins()"
-                class="text-xs font-bold text-rose-400 hover:text-rose-300"
+                class="text-xs font-semibold text-ink-muted hover:text-rose-600 transition"
               >
                 Hapus Semua
               </button>
             </div>
           </div>
 
-          <!-- Participant Pin Cards Container -->
+          <!-- Participant Cards Container -->
           <div id="participant-pins-list" class="space-y-2"></div>
 
           <!-- Empty Onboarding State -->
-          <div id="empty-pins-onboarding" class="p-5 rounded-2xl bg-slate-800/40 border border-dashed border-slate-700 text-center space-y-2.5">
-            <div class="w-11 h-11 mx-auto rounded-2xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
-              <i data-lucide="mouse-pointer-click" class="w-5 h-5"></i>
+          <div id="empty-pins-onboarding" class="p-5 rounded-lg atlas-paper border border-dashed border-strong text-center space-y-2">
+            <div class="w-10 h-10 mx-auto rounded-lg atlas-surface border border-hairline text-ink flex items-center justify-center">
+              <i data-lucide="map-pin-plus" class="w-4 h-4" style="color: var(--accent-vermilion);"></i>
             </div>
-            <h3 class="text-sm font-extrabold text-slate-200">
-              Klik Peta untuk Menaruh Titik
+            <h3 class="text-xs font-extrabold text-ink">
+              Tandai Titik Peserta di Peta
             </h3>
-            <p class="text-xs text-slate-400 leading-relaxed">
-              Ketuk di mana saja pada peta untuk menaruh lokasi teman (minimal 2 titik), atau klik tombol <strong class="text-indigo-300">Contoh (4 Titik)</strong> di atas untuk langsung mencoba animasi titik tengah!
+            <p class="text-[11px] text-ink-secondary leading-relaxed">
+              Klik di mana saja pada peta untuk menaruh pin peserta, atau klik <strong class="text-ink">Contoh (4 Titik)</strong> di atas untuk langsung menjalankan simulasi titik tengah adil.
             </p>
           </div>
         </section>
 
         <!-- ==================== TAB 2: REKOMENDASI SPOT SEKITAR (OVERPASS API) ==================== -->
         <section id="panel-tab-spots" class="hidden space-y-3">
-          <div class="p-3 rounded-2xl bg-slate-800/70 border border-slate-700/80 flex items-center justify-between gap-2">
+          <div class="p-3 rounded-lg atlas-paper border border-hairline flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-xs font-extrabold text-emerald-300">
-                Spot Nongkrong Sekitar Titik Tengah
+              <h3 class="text-xs font-extrabold text-ink">
+                Rekomendasi Spot Sekitar Pusat
               </h3>
-              <p class="text-[11px] text-slate-400">
-                Data nyata kafe, restoran, mall &amp; taman (OpenStreetMap)
+              <p class="text-[11px] text-ink-secondary">
+                Radius 2 km dari titik tengah (OpenStreetMap)
               </p>
             </div>
             <button
               onclick="resetToGeometricMidpoint()"
               id="reset-midpoint-btn"
-              class="hidden px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-700 hover:bg-slate-600 text-slate-200 shrink-0"
+              class="hidden px-2.5 py-1.5 rounded-lg text-[11px] font-bold atlas-surface atlas-hover text-ink border border-hairline shrink-0"
             >
               Reset Pusat
             </button>
@@ -488,43 +595,43 @@
 
           <!-- Category Filter Chips -->
           <div class="flex flex-wrap gap-1.5">
-            <button onclick="filterSpotsByCategory('all')" data-spot-cat="all" class="spot-cat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500 text-slate-950">
+            <button onclick="filterSpotsByCategory('all')" data-spot-cat="all" class="spot-cat-chip px-2.5 py-1 rounded-md text-[11px] font-bold btn-vermilion">
               Semua
             </button>
-            <button onclick="filterSpotsByCategory('cafe')" data-spot-cat="cafe" class="spot-cat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
-              ☕ Kafe
+            <button onclick="filterSpotsByCategory('cafe')" data-spot-cat="cafe" class="spot-cat-chip px-2.5 py-1 rounded-md text-[11px] font-semibold atlas-subtle atlas-hover text-ink-secondary border border-hairline">
+              Kafe
             </button>
-            <button onclick="filterSpotsByCategory('restaurant')" data-spot-cat="restaurant" class="spot-cat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
-              🍜 Resto
+            <button onclick="filterSpotsByCategory('restaurant')" data-spot-cat="restaurant" class="spot-cat-chip px-2.5 py-1 rounded-md text-[11px] font-semibold atlas-subtle atlas-hover text-ink-secondary border border-hairline">
+              Resto
             </button>
-            <button onclick="filterSpotsByCategory('mall')" data-spot-cat="mall" class="spot-cat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
-              🛍️ Mall
+            <button onclick="filterSpotsByCategory('mall')" data-spot-cat="mall" class="spot-cat-chip px-2.5 py-1 rounded-md text-[11px] font-semibold atlas-subtle atlas-hover text-ink-secondary border border-hairline">
+              Mall
             </button>
-            <button onclick="filterSpotsByCategory('park')" data-spot-cat="park" class="spot-cat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
-              🌳 Taman
+            <button onclick="filterSpotsByCategory('park')" data-spot-cat="park" class="spot-cat-chip px-2.5 py-1 rounded-md text-[11px] font-semibold atlas-subtle atlas-hover text-ink-secondary border border-hairline">
+              Taman
             </button>
           </div>
 
           <div id="nearby-spots-list" class="space-y-2">
-            <div class="p-4 rounded-2xl bg-slate-800/40 border border-slate-800 text-center text-xs text-slate-400">
-              Klik <strong class="text-emerald-300">Cari Titik Tengah</strong> terlebih dahulu untuk mencari kafe &amp; spot di sekitar titik temu.
+            <div class="p-4 rounded-lg atlas-paper border border-hairline text-center text-[11px] text-ink-secondary">
+              Klik <strong class="text-ink">Cari Titik Tengah</strong> terlebih dahulu untuk memuat kafe, resto, mall, dan taman nyata di sekitar titik temu.
             </div>
           </div>
         </section>
 
-        <!-- ==================== TAB 3: DETAIL ACARA, RSVP & SHARE ==================== -->
+        <!-- ==================== TAB 3: MANAJEMEN ACARA, REKAP RSVP & SHARE ==================== -->
         <section id="panel-tab-share" class="hidden space-y-3.5">
-          <div class="p-3.5 rounded-2xl bg-slate-800/75 border border-slate-700/80 space-y-2.5">
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400">
-              Info Acara Nongkrong / Mabar
+          <div class="p-3.5 rounded-lg atlas-paper border border-hairline space-y-2.5">
+            <label class="block font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+              Pengaturan Acara Kumpul
             </label>
             <input
               type="text"
               id="event-title-input"
-              value="Nongkrong &amp; Mabar Akhir Pekan"
+              value="Kumpul Akhir Pekan"
               oninput="updateEventMeta()"
-              placeholder="Judul acara..."
-              class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-indigo-500"
+              placeholder="Nama acara..."
+              class="w-full px-3 py-2 rounded-lg text-xs font-bold atlas-surface border border-hairline text-ink focus:outline-none focus:border-stone-500"
             />
             <div class="grid grid-cols-2 gap-2">
               <input
@@ -533,40 +640,50 @@
                 value="Sabtu, 19:30 WIB"
                 oninput="updateEventMeta()"
                 placeholder="Waktu kumpul..."
-                class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-indigo-500"
+                class="w-full px-3 py-2 rounded-lg text-xs font-semibold atlas-surface border border-hairline text-ink-secondary focus:outline-none focus:border-stone-500"
               />
               <input
                 type="text"
                 id="event-note-input"
-                value="Patungan parkir &amp; ngopi"
+                value="Tiba 15 menit lebih awal"
                 oninput="updateEventMeta()"
-                placeholder="Catatan singkat..."
-                class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-indigo-500"
+                placeholder="Catatan..."
+                class="w-full px-3 py-2 rounded-lg text-xs font-semibold atlas-surface border border-hairline text-ink-secondary focus:outline-none focus:border-stone-500"
               />
             </div>
+          </div>
+
+          <!-- RSVP Tally Bar -->
+          <div class="p-3 rounded-lg atlas-surface border border-hairline space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-ink-secondary">Rekap Status RSVP</span>
+              <span id="rsvp-total-label" class="font-mono tabular-nums text-[10px] text-ink-muted">0 Peserta</span>
+            </div>
+            <div id="rsvp-breakdown-pills" class="grid grid-cols-2 gap-1.5 font-mono text-[10px] font-bold tabular-nums"></div>
           </div>
 
           <!-- Share Action Buttons -->
           <div class="grid grid-cols-1 gap-2">
             <button
               onclick="shareToWhatsApp()"
-              class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2"
+              class="w-full py-2.5 px-4 rounded-lg font-bold text-xs text-white transition flex items-center justify-center gap-2"
+              style="background-color: var(--accent-emerald);"
             >
-              <i data-lucide="message-circle" class="w-4 h-4"></i>
-              <span>Kirim Undangan ke WhatsApp</span>
+              <i data-lucide="message-square" class="w-4 h-4"></i>
+              <span>Share WhatsApp</span>
             </button>
 
             <div class="grid grid-cols-2 gap-2">
               <button
                 onclick="openMidpointInGoogleMaps()"
-                class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-bold text-xs transition flex items-center justify-center gap-1.5"
+                class="py-2 px-3 rounded-lg atlas-subtle atlas-hover text-ink border border-hairline font-bold text-xs transition flex items-center justify-center gap-1.5"
               >
                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                <span>Google Maps</span>
+                <span>Buka Google Maps</span>
               </button>
               <button
                 onclick="copyShareUrl()"
-                class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-bold text-xs transition flex items-center justify-center gap-1.5"
+                class="py-2 px-3 rounded-lg atlas-subtle atlas-hover text-ink border border-hairline font-bold text-xs transition flex items-center justify-center gap-1.5"
               >
                 <i data-lucide="link" class="w-3.5 h-3.5"></i>
                 <span>Salin Link Peta</span>
@@ -574,168 +691,150 @@
             </div>
           </div>
 
-          <!-- Live Invitation Preview -->
-          <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2">
+          <!-- Clean Invitation Preview -->
+          <div class="p-3 rounded-lg atlas-paper border border-hairline space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold text-slate-400">Pratinjau Pesan Undangan</span>
-              <button onclick="copyShareSummary()" class="text-[11px] font-bold text-indigo-400 hover:text-indigo-300">
+              <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">Pratinjau Teks Undangan</span>
+              <button onclick="copyShareSummary()" class="text-[11px] font-bold text-ink hover:underline">
                 Salin Teks
               </button>
             </div>
-            <pre id="invitation-preview-text" class="text-[11px] text-slate-300 whitespace-pre-wrap font-sans leading-relaxed"></pre>
+            <pre id="invitation-preview-text" class="text-[11px] text-ink-secondary whitespace-pre-wrap font-sans leading-relaxed"></pre>
           </div>
         </section>
 
       </div>
     </aside>
 
-    <!-- ==================== INTERACTIVE MAP PANE + WAVE CANVAS ==================== -->
-    <main class="relative order-1 md:order-2 flex-1 w-full h-[48vh] md:h-full overflow-hidden">
-      <!-- Leaflet Map -->
-      <div id="map" class="w-full h-full dark-map"></div>
+    <!-- ==================== TOP FLOATING INSTRUMENT BAR ==================== -->
+    <div
+      id="top-floating-controls"
+      class="fixed top-3 left-3 right-3 md:left-[438px] md:right-3.5 z-[500] flex flex-wrap items-center justify-between gap-2 pointer-events-none transition-all duration-300"
+    >
+      <div class="flex items-center gap-2 flex-1 min-w-[220px] max-w-xl">
+        <!-- Toggle Dock Button (Desktop) -->
+        <button
+          onclick="toggleDesktopSidebar()"
+          id="desktop-sidebar-toggle"
+          class="hidden md:flex pointer-events-auto p-2.5 rounded-lg atlas-surface atlas-hover border border-hairline text-ink shadow-instrument transition items-center justify-center shrink-0"
+          title="Buka / Tutup Panel Kiri"
+        >
+          <i data-lucide="panel-left" class="w-4 h-4"></i>
+        </button>
 
-      <!-- Synchronized High-DPI HTML5 Canvas for Multi-Point Spreading Wave Animation -->
-      <canvas id="wave-canvas"></canvas>
-
-      <!-- Top Floating Bar: Sidebar Toggle + Photon Search + Layer Switcher -->
-      <div
-        id="top-floating-controls"
-        class="absolute top-3 left-3 right-3 z-[500] flex flex-wrap items-center justify-between gap-2 pointer-events-none transition-all duration-300"
-      >
-        <div class="flex items-center gap-2 flex-1 min-w-[220px] max-w-xl">
-          <!-- Toggle Sidebar Button (Desktop) -->
-          <button
-            onclick="toggleDesktopSidebar()"
-            id="desktop-sidebar-toggle"
-            class="hidden md:flex pointer-events-auto p-2.5 rounded-2xl bg-slate-900/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 text-slate-200 hover:text-white hover:border-indigo-500 shadow-xl transition items-center justify-center shrink-0"
-            title="Buka / Tutup Panel Kontrol"
-          >
-            <i data-lucide="panel-left" class="w-5 h-5"></i>
-          </button>
-
-          <!-- Photon Live Autocomplete Search Box -->
-          <div class="relative flex-1 min-w-[190px] pointer-events-auto">
-            <div class="flex items-center bg-slate-900/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 focus-within:border-indigo-500 rounded-2xl px-3.5 py-2.5 shadow-xl transition">
-              <i data-lucide="search" class="w-4 h-4 text-indigo-400 mr-2.5 shrink-0"></i>
-              <input
-                type="text"
-                id="photon-search-input"
-                placeholder="Cari stasiun, kafe, mall, atau alamat..."
-                oninput="handlePhotonSearch(this.value)"
-                autocomplete="off"
-                class="w-full text-xs sm:text-sm font-medium bg-transparent text-white placeholder-slate-400 focus:outline-none"
-              />
-              <button
-                id="photon-clear-btn"
-                onclick="clearPhotonSearch()"
-                class="hidden ml-1.5 p-1 rounded-full hover:bg-slate-800 text-slate-400"
-              >
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-
-            <!-- Photon Search Results Dropdown -->
-            <div
-              id="photon-results-dropdown"
-              class="hidden mt-1.5 bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-2xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto custom-scroll"
-            ></div>
+        <!-- Photon Live Autocomplete Search Box -->
+        <div class="relative flex-1 min-w-[190px] pointer-events-auto">
+          <div class="flex items-center atlas-surface border border-hairline focus-within:border-strong rounded-lg px-3 py-2 shadow-instrument transition">
+            <i data-lucide="search" class="w-4 h-4 text-ink-muted mr-2.5 shrink-0"></i>
+            <input
+              type="text"
+              id="photon-search-input"
+              placeholder="Cari stasiun, kafe, mall, atau alamat..."
+              oninput="handlePhotonSearch(this.value)"
+              autocomplete="off"
+              class="w-full text-xs sm:text-sm font-medium bg-transparent text-ink placeholder:text-ink-muted focus:outline-none"
+            />
+            <button
+              id="photon-clear-btn"
+              onclick="clearPhotonSearch()"
+              class="hidden ml-1.5 p-1 rounded atlas-hover text-ink-muted"
+            >
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
           </div>
-        </div>
 
-        <!-- Right-Side Top Controls: Map Layer Switcher (Peta Jalan vs Satelit) -->
-        <div class="pointer-events-auto flex items-center gap-1 p-1 rounded-2xl bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 shadow-xl">
-          <button
-            id="layer-btn-street"
-            onclick="setMapLayer('street')"
-            class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-indigo-600 text-white shadow-xs transition flex items-center gap-1.5"
-            title="Peta Jalan OpenStreetMap"
-          >
-            <i data-lucide="map" class="w-3.5 h-3.5"></i>
-            <span>Peta Jalan</span>
-          </button>
-          <button
-            id="layer-btn-satellite"
-            onclick="setMapLayer('satellite')"
-            class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5"
-            title="Citra Satelit Esri World Imagery"
-          >
-            <i data-lucide="satellite" class="w-3.5 h-3.5"></i>
-            <span>Satelit</span>
-          </button>
+          <!-- Photon Search Results Dropdown (+ Peserta OR Titik Kumpul) -->
+          <div
+            id="photon-results-dropdown"
+            class="hidden mt-1.5 atlas-surface border border-hairline rounded-lg shadow-instrument overflow-hidden max-h-72 overflow-y-auto custom-scroll"
+          ></div>
         </div>
       </div>
 
-      <!-- Inline Quick Name Popover (Appears when dropping or editing a pin on the map) -->
-      <div
-        id="inline-pin-editor"
-        class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-[510] w-[92%] max-w-xs p-3.5 rounded-2xl bg-slate-900/95 backdrop-blur-2xl border border-indigo-500/50 shadow-2xl space-y-2.5"
+      <!-- Satellite Hybrid Overlay Toggle Pill (Top-Right) -->
+      <div class="pointer-events-auto flex items-center gap-1 p-1 rounded-lg atlas-surface border border-hairline shadow-instrument">
+        <button
+          id="toggle-road-overlay-btn"
+          onclick="toggleRoadLabelOverlay()"
+          class="px-3 py-1.5 rounded-md text-[11px] font-bold btn-vermilion transition flex items-center gap-1.5"
+          title="Tampilkan atau Sembunyikan Garis Jalan & Nama Wilayah di atas Satelit"
+        >
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>Garis &amp; Nama Jalan</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== INLINE QUICK NAME POPOVER ==================== -->
+    <div
+      id="inline-pin-editor"
+      class="hidden fixed bottom-[54vh] md:bottom-8 left-1/2 md:left-[calc(50%+205px)] -translate-x-1/2 z-[530] w-[92%] max-w-xs p-3.5 rounded-xl atlas-surface border border-strong shadow-instrument space-y-2.5"
+    >
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="inline-pin-badge" class="w-6 h-6 rounded-full font-mono tabular-nums text-xs font-bold text-white flex items-center justify-center">1</span>
+          <span class="text-xs font-extrabold text-ink">Edit Titik Peserta</span>
+        </div>
+        <button onclick="closeInlinePinEditor()" class="text-ink-muted hover:text-ink p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <input
+        type="text"
+        id="inline-pin-name-input"
+        onkeydown="if(event.key==='Enter') saveInlinePinName()"
+        placeholder="Contoh: Rizky, Nadia, Stasiun..."
+        class="w-full px-3 py-2 rounded-lg text-xs font-bold atlas-paper border border-hairline text-ink focus:outline-none focus:border-stone-500"
+      />
+      <div class="flex items-center justify-between gap-2">
+        <button
+          onclick="deleteInlinePin()"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold text-rose-600 atlas-subtle atlas-hover border border-hairline"
+        >
+          Hapus
+        </button>
+        <button
+          onclick="saveInlinePinName()"
+          class="flex-1 py-1.5 px-3 rounded-lg text-xs font-bold btn-vermilion"
+        >
+          Simpan Nama
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== BOTTOM-RIGHT FLOATING VIEWPORT CONTROLS ==================== -->
+    <div class="fixed bottom-[54vh] md:bottom-7 right-3.5 z-[500] flex flex-col items-end gap-2">
+      <!-- Replay Wave Animation Button -->
+      <button
+        id="replay-anim-btn"
+        onclick="replayMidpointAnimation()"
+        class="hidden py-2 px-3 rounded-lg atlas-surface atlas-hover border border-strong text-ink font-bold shadow-instrument transition flex items-center gap-2"
+        title="Putar Ulang Gelombang Pencarian Titik Tengah"
       >
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span id="inline-pin-badge" class="w-6 h-6 rounded-full text-xs font-extrabold text-white flex items-center justify-center bg-indigo-500">1</span>
-            <span class="text-xs font-extrabold text-white">Beri Nama Titik Peserta</span>
-          </div>
-          <button onclick="closeInlinePinEditor()" class="text-slate-400 hover:text-white p-1">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-        <input
-          type="text"
-          id="inline-pin-name-input"
-          onkeydown="if(event.key==='Enter') saveInlinePinName()"
-          placeholder="Contoh: Andi, Budi, Rumah Rina..."
-          class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-indigo-400"
-        />
-        <div class="flex items-center justify-between gap-2">
-          <button
-            onclick="deleteInlinePin()"
-            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30"
-          >
-            Hapus Titik
-          </button>
-          <button
-            onclick="saveInlinePinName()"
-            class="flex-1 py-1.5 px-3 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-500 text-white"
-          >
-            Simpan Nama
-          </button>
-        </div>
-      </div>
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" style="color: var(--accent-vermilion);"></i>
+        <span class="text-xs">Putar Ulang Animasi</span>
+      </button>
 
-      <!-- Bottom-Right Floating Map Controls -->
-      <div class="absolute bottom-7 right-3 sm:bottom-8 sm:right-4 z-[500] flex flex-col items-end gap-2">
-        <!-- Replay Animation Button (Visible once midpoint has been calculated) -->
-        <button
-          id="replay-anim-btn"
-          onclick="replayMidpointAnimation()"
-          class="hidden py-2 px-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-emerald-500 hover:from-amber-400 hover:to-emerald-400 text-slate-950 font-extrabold shadow-xl shadow-emerald-500/20 transition flex items-center gap-2"
-          title="Putar Ulang Animasi Gelombang Titik Tengah"
-        >
-          <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
-          <span class="text-xs">Putar Ulang Animasi</span>
-        </button>
+      <!-- Browser Geolocation ("Lokasi Saya") -->
+      <button
+        onclick="addMyLocationPin()"
+        class="py-2 px-3 rounded-lg atlas-surface atlas-hover border border-hairline text-ink shadow-instrument transition flex items-center gap-2"
+        title="Tambahkan Lokasi GPS Saya"
+      >
+        <i data-lucide="navigation" class="w-3.5 h-3.5" style="color: var(--accent-vermilion);"></i>
+        <span class="text-xs font-bold">Lokasi Saya</span>
+      </button>
 
-        <!-- Browser Geolocation ("Lokasi Saya") -->
-        <button
-          onclick="addMyLocationPin()"
-          class="py-2 px-3 rounded-2xl bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 text-slate-200 hover:text-white hover:border-indigo-500 shadow-xl transition flex items-center gap-2"
-          title="Tambahkan Lokasi Saya (GPS)"
-        >
-          <i data-lucide="locate-fixed" class="w-4 h-4 text-sky-400"></i>
-          <span class="text-xs font-bold">Lokasi Saya</span>
-        </button>
-
-        <!-- Fit All Pins -->
-        <button
-          onclick="fitAllMarkers()"
-          class="py-2 px-3 rounded-2xl bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 text-slate-200 hover:text-white hover:border-indigo-500 shadow-xl transition flex items-center gap-2"
-          title="Fokus ke Semua Titik"
-        >
-          <i data-lucide="maximize-2" class="w-4 h-4 text-indigo-400"></i>
-          <span class="text-xs font-bold">Lihat Semua</span>
-        </button>
-      </div>
-    </main>
+      <!-- Fit All Pins with Asymmetric Dock Padding -->
+      <button
+        onclick="fitAllMarkers()"
+        class="py-2 px-3 rounded-lg atlas-surface atlas-hover border border-hairline text-ink shadow-instrument transition flex items-center gap-2"
+        title="Bingkai Seluruh Pin di Peta"
+      >
+        <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-ink-secondary"></i>
+        <span class="text-xs font-bold">Lihat Semua</span>
+      </button>
+    </div>
   </div>
 
   <!-- Toast Notification Container -->
@@ -743,63 +842,93 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTS, PALETTE & GLOBAL APPLICATION STATE
+    // 1. CONSTANTS, SWISS-INDONESIAN PALETTE & APPLICATION STATE
     // =========================================================================
     const JAKARTA_CENTER = { lat: -6.2088, lng: 106.8456 };
 
     const PIN_PALETTE = [
-      '#38bdf8', // Sky Blue
-      '#f472b6', // Pink
-      '#a78bfa', // Violet
-      '#fb923c', // Orange
-      '#34d399', // Emerald
-      '#facc15', // Yellow
-      '#22d3ee', // Cyan
-      '#fb7185', // Rose
+      '#D9381E', // Signal Vermilion
+      '#1D4ED8', // Transit Cobalt
+      '#1B6B50', // Survey Emerald
+      '#B86B11', // Ochre Amber
+      '#6D28D9', // Cartographic Violet
+      '#0E7490', // Maritime Teal
+      '#BE185D', // Crimson Rose
+      '#374151', // Slate Graphite
     ];
 
     const RSVP_CYCLE = [
-      { key: 'gas', label: 'Gas', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
-      { key: 'otw', label: 'OTW', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
-      { key: 'menyusul', label: 'Menyusul', cls: 'bg-slate-700/70 text-slate-300 border-slate-600' },
+      { key: 'gas', label: 'Gas Ikut', dotColor: '#1B6B50' },
+      { key: 'otw', label: 'OTW', dotColor: '#B86B11' },
+      { key: 'menyusul', label: 'Menyusul', dotColor: '#1D4ED8' },
+      { key: 'belum', label: 'Belum', dotColor: '#727980' },
     ];
 
+    const SPOT_CATEGORY_SVG = {
+      cafe: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>`,
+      restaurant: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`,
+      mall: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+      park: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7H17Z"/><path d="M12 22v-3"/></svg>`,
+    };
+
     const state = {
-      isDark: true,
-      mapLayer: 'street', // 'street' (OpenStreetMap) | 'satellite' (Esri World Imagery)
+      isDark: false, // Default: Kertas Topografi (#F4F1EA / #FFFFFF)
+      showRoadOverlay: true, // Satellite Hybrid Road & Place Labels active by default
       sidebarCollapsed: false,
       mobileSheetMode: 'half', // 'half' | 'full' | 'mini'
       activeTab: 'pins',
       pins: [],
       editingPinId: null,
-      midpoint: null, // { lat, lng, title, subtitle, isSpotVenue }
-      geometricCenter: null, // { lat, lng, title, subtitle }
-      routesByPinId: {}, // { [pinId]: { km, min, coords, isRoad } }
+      midpoint: null,
+      geometricCenter: null,
+      routesByPinId: {},
       spots: [],
       activeSpotCategory: 'all',
       eventMeta: {
-        title: 'Nongkrong & Mabar Akhir Pekan',
+        title: 'Kumpul Akhir Pekan',
         time: 'Sabtu, 19:30 WIB',
-        note: 'Patungan parkir & ngopi',
+        note: 'Tiba 15 menit lebih awal',
       },
     };
 
-    // Leaflet & Canvas references
     let map = null;
     let baseTileLayer = null;
+    let hybridRoadLayer = null;
+    let hybridLabelLayer = null;
     let pinsLayer = null;
     let routesLayer = null;
     let spotsLayer = null;
     let midpointMarker = null;
 
-    // Wave Animation Engine State
     let waveAnimFrameId = null;
     let waveAnimState = null;
     let photonDebounceTimer = null;
 
     // =========================================================================
-    // 2. UTILITY HELPERS (ICONS, TOAST, HAVERSINE, UTF8 BASE64)
+    // 2. CORE UTILITIES, GEOMETRIC MEDIAN & TOAST NOTIFICATIONS
     // =========================================================================
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className =
+        'px-3.5 py-2 rounded-lg atlas-surface border border-strong text-ink text-xs font-bold shadow-instrument flex items-center gap-2 transition-all duration-200 opacity-0 translate-y-1';
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--accent-vermilion);"></span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-1');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-1');
+        setTimeout(() => {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 220);
+      }, 2400);
+    }
+
     function refreshIcons() {
       try {
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -810,69 +939,8 @@
       }
     }
 
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-
-      const colors = {
-        info: 'bg-slate-900/95 border-indigo-500/50 text-slate-100',
-        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-100',
-        warning: 'bg-amber-950/95 border-amber-500/60 text-amber-100',
-      };
-
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-2xl border shadow-2xl backdrop-blur-xl text-xs font-bold flex items-center gap-2 transition-all duration-300 translate-x-4 opacity-0 ${colors[type] || colors.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-
-      requestAnimationFrame(() => {
-        toast.classList.remove('translate-x-4', 'opacity-0');
-      });
-
-      setTimeout(() => {
-        toast.classList.add('translate-x-4', 'opacity-0');
-        setTimeout(() => toast.remove(), 300);
-      }, 3000);
-    }
-
-    function haversineKm(lat1, lng1, lat2, lng2) {
-      const R = 6371;
-      const dLat = ((lat2 - lat1) * Math.PI) / 180;
-      const dLng = ((lng2 - lng1) * Math.PI) / 180;
-      const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos((lat1 * Math.PI) / 180) *
-          Math.cos((lat2 * Math.PI) / 180) *
-          Math.sin(dLng / 2) *
-          Math.sin(dLng / 2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      return R * c;
-    }
-
-    function computeSphericalMidpoint(pins) {
-      if (!pins || pins.length === 0) return { ...JAKARTA_CENTER };
-      let x = 0;
-      let y = 0;
-      let z = 0;
-      for (const p of pins) {
-        const latRad = (p.lat * Math.PI) / 180;
-        const lngRad = (p.lng * Math.PI) / 180;
-        x += Math.cos(latRad) * Math.cos(lngRad);
-        y += Math.cos(latRad) * Math.sin(lngRad);
-        z += Math.sin(latRad);
-      }
-      const total = pins.length;
-      x /= total;
-      y /= total;
-      z /= total;
-      const hyp = Math.sqrt(x * x + y * y);
-      const lat = (Math.atan2(z, hyp) * 180) / Math.PI;
-      const lng = (Math.atan2(y, x) * 180) / Math.PI;
-      return { lat, lng };
-    }
-
     function escapeHtml(str) {
-      return String(str || '')
+      return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -880,26 +948,81 @@
         .replace(/'/g, '&#39;');
     }
 
-    function utf8ToBase64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) {
-        bin += String.fromCharCode(bytes[i]);
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    // Weiszfeld's Algorithm to compute the Geometric Median (minimizes sum of travel distances)
+    function computeFairGeometricMedian(pins) {
+      if (!pins || pins.length === 0) return { ...JAKARTA_CENTER };
+      if (pins.length === 1) return { lat: pins[0].lat, lng: pins[0].lng };
+
+      let lat = pins.reduce((acc, p) => acc + p.lat, 0) / pins.length;
+      let lng = pins.reduce((acc, p) => acc + p.lng, 0) / pins.length;
+
+      for (let iter = 0; iter < 40; iter++) {
+        let numLat = 0;
+        let numLng = 0;
+        let denom = 0;
+
+        for (const p of pins) {
+          const dist = Math.hypot(p.lat - lat, p.lng - lng);
+          if (dist < 1e-7) continue;
+          const w = 1 / dist;
+          numLat += p.lat * w;
+          numLng += p.lng * w;
+          denom += w;
+        }
+
+        if (denom === 0) break;
+        const nextLat = numLat / denom;
+        const nextLng = numLng / denom;
+        if (Math.hypot(nextLat - lat, nextLng - lng) < 1e-6) {
+          lat = nextLat;
+          lng = nextLng;
+          break;
+        }
+        lat = nextLat;
+        lng = nextLng;
       }
-      return btoa(bin);
+
+      return { lat, lng };
+    }
+
+    function getMapFitPadding() {
+      const isDesktop = window.innerWidth >= 768;
+      if (isDesktop) {
+        const leftPad = state.sidebarCollapsed ? 48 : 445;
+        return {
+          paddingTopLeft: [leftPad, 72],
+          paddingBottomRight: [48, 48],
+        };
+      }
+      const bottomPad = Math.round(window.innerHeight * 0.54);
+      return {
+        paddingTopLeft: [32, 72],
+        paddingBottomRight: [32, bottomPad],
+      };
+    }
+
+    function utf8ToBase64(str) {
+      return btoa(unescape(encodeURIComponent(str)));
     }
 
     function base64ToUtf8(b64) {
-      const bin = atob(b64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) {
-        bytes[i] = bin.charCodeAt(i);
-      }
-      return new TextDecoder().decode(bytes);
+      return decodeURIComponent(escape(atob(b64)));
     }
 
     // =========================================================================
-    // 3. LEAFLET MAP SETUP (100% FREE OSM STREET + ESRI SATELLITE, NO API KEY)
+    // 3. LEAFLET SATELLITE HYBRID MAP SETUP (100% FREE ESRI IMAGERY + OVERLAYS)
     // =========================================================================
     function initLeafletMap() {
       map = L.map('map', {
@@ -908,14 +1031,23 @@
         zoomControl: false,
       });
 
-      L.control.zoom({ position: 'bottomleft' }).addTo(map);
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+      // Custom high-contrast panes above satellite imagery (pointer-events: none)
+      const roadPane = map.createPane('hybridRoadPane');
+      roadPane.style.zIndex = 240;
+      roadPane.classList.add('hybrid-road-pane');
+
+      const labelPane = map.createPane('hybridLabelPane');
+      labelPane.style.zIndex = 250;
+      labelPane.classList.add('hybrid-label-pane');
+
       applyBaseTiles();
 
       routesLayer = L.layerGroup().addTo(map);
       spotsLayer = L.layerGroup().addTo(map);
       pinsLayer = L.layerGroup().addTo(map);
 
-      // Ensure accurate container size right after initial flex layout paint
       setTimeout(() => {
         if (map) {
           map.invalidateSize();
@@ -923,7 +1055,6 @@
         }
       }, 100);
 
-      // Instant Map Pinning: Clicking anywhere drops a new numbered/colored friend marker
       map.on('click', (e) => {
         addParticipantPin({
           lat: e.latlng.lat,
@@ -932,7 +1063,6 @@
         });
       });
 
-      // Keep canvas wave overlay synced with map pan/zoom
       map.on('move zoom viewreset resize', () => {
         if (waveAnimState) renderWaveCanvasFrame(performance.now());
       });
@@ -941,57 +1071,63 @@
     function applyBaseTiles() {
       if (!map) return;
       if (baseTileLayer) map.removeLayer(baseTileLayer);
+      if (hybridRoadLayer) map.removeLayer(hybridRoadLayer);
+      if (hybridLabelLayer) map.removeLayer(hybridLabelLayer);
 
-      if (state.mapLayer === 'satellite') {
-        baseTileLayer = L.tileLayer(
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-          {
-            attribution: '&copy; Esri &mdash; World Imagery',
-            maxZoom: 19,
-          }
-        ).addTo(map);
-      } else {
-        baseTileLayer = L.tileLayer(
-          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19,
-          }
-        ).addTo(map);
+      // 1. Base Satellite Imagery (Esri World Imagery - 100% Free, No API Key)
+      baseTileLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: '&copy; Esri World Imagery, Transportation &amp; Places',
+          maxZoom: 19,
+        }
+      ).addTo(map);
+
+      // 2. Transparent Road Network & Street Names Overlay (Esri Reference World Transportation)
+      hybridRoadLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+        {
+          pane: 'hybridRoadPane',
+          maxZoom: 19,
+          opacity: 0.96,
+        }
+      );
+
+      // 3. Transparent Places, Districts & Landmarks Overlay (Esri Reference World Boundaries & Places)
+      hybridLabelLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+        {
+          pane: 'hybridLabelPane',
+          maxZoom: 19,
+          opacity: 0.98,
+        }
+      );
+
+      if (state.showRoadOverlay) {
+        hybridRoadLayer.addTo(map);
+        hybridLabelLayer.addTo(map);
       }
-
-      syncMapTileFilter();
     }
 
-    function syncMapTileFilter() {
-      const mapEl = document.getElementById('map');
-      if (!mapEl) return;
+    function toggleRoadLabelOverlay() {
+      state.showRoadOverlay = !state.showRoadOverlay;
+      const btn = document.getElementById('toggle-road-overlay-btn');
 
-      if (state.isDark && state.mapLayer === 'street') {
-        mapEl.classList.add('dark-map');
+      if (state.showRoadOverlay) {
+        if (hybridRoadLayer && map) hybridRoadLayer.addTo(map);
+        if (hybridLabelLayer && map) hybridLabelLayer.addTo(map);
+        if (btn) {
+          btn.className = 'px-3 py-1.5 rounded-md text-[11px] font-bold btn-vermilion transition flex items-center gap-1.5';
+        }
+        showToast('Garis & nama jalan ditampilkan');
       } else {
-        mapEl.classList.remove('dark-map');
+        if (hybridRoadLayer && map) map.removeLayer(hybridRoadLayer);
+        if (hybridLabelLayer && map) map.removeLayer(hybridLabelLayer);
+        if (btn) {
+          btn.className = 'px-3 py-1.5 rounded-md text-[11px] font-semibold atlas-subtle atlas-hover text-ink-secondary transition flex items-center gap-1.5';
+        }
+        showToast('Tampilan satelit murni');
       }
-    }
-
-    function setMapLayer(layer) {
-      if (state.mapLayer === layer) return;
-      state.mapLayer = layer;
-
-      const streetBtn = document.getElementById('layer-btn-street');
-      const satBtn = document.getElementById('layer-btn-satellite');
-
-      if (layer === 'street') {
-        streetBtn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-indigo-600 text-white shadow-xs transition flex items-center gap-1.5';
-        satBtn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5';
-        showToast('Beralih ke Peta Jalan (OpenStreetMap)', 'info');
-      } else {
-        satBtn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-600 text-white shadow-xs transition flex items-center gap-1.5';
-        streetBtn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5';
-        showToast('Beralih ke Citra Satelit (Esri)', 'info');
-      }
-
-      applyBaseTiles();
     }
 
     function toggleMapTheme() {
@@ -1000,20 +1136,21 @@
       const icon = document.getElementById('theme-toggle-icon');
 
       if (state.isDark) {
+        html.classList.remove('light');
         html.classList.add('dark');
         if (icon) icon.setAttribute('data-lucide', 'sun');
-        showToast('Peta Mode Gelap aktif', 'info');
+        showToast('Panel Navigasi Malam');
       } else {
         html.classList.remove('dark');
+        html.classList.add('light');
         if (icon) icon.setAttribute('data-lucide', 'moon');
-        showToast('Peta Mode Terang aktif', 'info');
+        showToast('Panel Kertas Topografi');
       }
-      syncMapTileFilter();
       refreshIcons();
     }
 
     // =========================================================================
-    // 4. PARTICIPANT PIN MANAGEMENT (DROP, DRAG, EDIT, DELETE)
+    // 4. PARTICIPANT PIN MANAGEMENT (DRAGGABLE & NUMBERED)
     // =========================================================================
     function addParticipantPin({ lat, lng, name = null, area = null, rsvp = 'gas', openInlineEditor = false }) {
       const index = state.pins.length;
@@ -1022,7 +1159,7 @@
 
       const newPin = {
         id,
-        name: name || `Teman ${index + 1}`,
+        name: name || `Peserta ${index + 1}`,
         area: area || `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
         lat,
         lng,
@@ -1035,7 +1172,6 @@
       renderParticipantPinsList();
       syncUrlHashState();
 
-      // Reverse geocode area name in background via free Photon API
       if (!area) {
         reverseGeocodeArea(lat, lng).then((resolvedArea) => {
           if (resolvedArea) {
@@ -1050,10 +1186,13 @@
         openInlinePinEditor(newPin.id);
       }
 
-      // If a midpoint already exists, recalculate routes cleanly
       if (state.midpoint && state.pins.length >= 2) {
-        const center = computeSphericalMidpoint(state.pins);
-        state.geometricCenter = { ...center, title: 'Titik Tengah Geografis', subtitle: 'Menghitung lokasi...' };
+        const center = computeFairGeometricMedian(state.pins);
+        state.geometricCenter = {
+          ...center,
+          title: 'Titik Tengah Adil',
+          subtitle: 'Memuat lokasi...',
+        };
         if (!state.midpoint.isSpotVenue) {
           state.midpoint.lat = center.lat;
           state.midpoint.lng = center.lng;
@@ -1061,6 +1200,41 @@
         }
         calculateRoutesAndFairness();
       }
+    }
+
+    function setCustomMidpointFromLocation({ lat, lng, title, subtitle }) {
+      state.midpoint = {
+        lat,
+        lng,
+        title: title || 'Titik Kumpul Terpilih',
+        subtitle: subtitle || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+        isSpotVenue: true,
+      };
+
+      if (!state.geometricCenter && state.pins.length >= 2) {
+        const center = computeFairGeometricMedian(state.pins);
+        state.geometricCenter = {
+          lat: center.lat,
+          lng: center.lng,
+          title: 'Titik Tengah Adil',
+          subtitle: `${center.lat.toFixed(5)}, ${center.lng.toFixed(5)}`,
+          isSpotVenue: false,
+        };
+      }
+
+      const resetBtn = document.getElementById('reset-midpoint-btn');
+      if (resetBtn && state.geometricCenter) resetBtn.classList.remove('hidden');
+
+      renderMidpointMarker();
+      if (state.pins.length >= 2) {
+        calculateRoutesAndFairness();
+      } else {
+        updateMidpointCardUI(false);
+        updateInvitationPreview();
+        syncUrlHashState();
+      }
+      if (map) map.flyTo([lat, lng], 15, { animate: true });
+      showToast(`Titik kumpul diatur ke ${state.midpoint.title}`);
     }
 
     function openInlinePinEditor(pinId) {
@@ -1101,7 +1275,7 @@
         renderParticipantPinsList();
         updateInvitationPreview();
         syncUrlHashState();
-        showToast(`Nama titik diubah ke "${pin.name}"`, 'success');
+        showToast(`Nama diubah menjadi "${pin.name}"`);
       }
       closeInlinePinEditor();
     }
@@ -1116,7 +1290,6 @@
       state.pins = state.pins.filter((p) => p.id !== pinId);
       delete state.routesByPinId[pinId];
 
-      // Re-index pin colors cleanly
       state.pins.forEach((p, idx) => {
         p.color = PIN_PALETTE[idx % PIN_PALETTE.length];
       });
@@ -1124,7 +1297,7 @@
       if (state.pins.length < 2) {
         clearMidpointAndRoutes();
       } else if (state.midpoint) {
-        const center = computeSphericalMidpoint(state.pins);
+        const center = computeFairGeometricMedian(state.pins);
         if (!state.midpoint.isSpotVenue) {
           state.midpoint.lat = center.lat;
           state.midpoint.lng = center.lng;
@@ -1146,7 +1319,7 @@
       renderAllPinsOnMap();
       renderParticipantPinsList();
       syncUrlHashState();
-      showToast('Semua titik dibersihkan', 'info');
+      showToast('Seluruh titik dihapus');
     }
 
     function cyclePinRsvp(pinId) {
@@ -1172,7 +1345,7 @@
 
       state.pins.forEach((pin, idx) => {
         const iconHtml = `
-          <div class="participant-pin-wrap">
+          <div class="participant-pin-wrap" title="Klik untuk ubah nama atau geser untuk pindah lokasi">
             <div class="participant-pin-circle" style="background:${pin.color}">
               ${idx + 1}
             </div>
@@ -1202,24 +1375,63 @@
           const pos = e.target.getLatLng();
           pin.lat = pos.lat;
           pin.lng = pos.lng;
-          const area = await reverseGeocodeArea(pos.lat, pos.lng);
-          if (area) pin.area = area;
+          pin.area = `${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`;
+          renderParticipantPinsList();
 
           if (state.midpoint && state.pins.length >= 2) {
             if (!state.midpoint.isSpotVenue) {
-              const center = computeSphericalMidpoint(state.pins);
+              const center = computeFairGeometricMedian(state.pins);
               state.midpoint.lat = center.lat;
               state.midpoint.lng = center.lng;
               renderMidpointMarker();
             }
             calculateRoutesAndFairness();
           }
-          renderParticipantPinsList();
+
+          const area = await reverseGeocodeArea(pos.lat, pos.lng);
+          if (area) {
+            pin.area = area;
+            renderParticipantPinsList();
+          }
           syncUrlHashState();
         });
 
         marker.addTo(pinsLayer);
       });
+    }
+
+    function updateRsvpSummaryCounters() {
+      const counts = { gas: 0, otw: 0, menyusul: 0, belum: 0 };
+      state.pins.forEach((p) => {
+        if (counts[p.rsvp] !== undefined) counts[p.rsvp]++;
+        else counts.gas++;
+      });
+
+      const headerSummary = document.getElementById('rsvp-ready-summary');
+      if (headerSummary) {
+        const activeCount = counts.gas + counts.otw;
+        headerSummary.textContent = `${activeCount}/${state.pins.length} Siap`;
+      }
+
+      const totalLabel = document.getElementById('rsvp-total-label');
+      if (totalLabel) {
+        totalLabel.textContent = `${state.pins.length} Peserta`;
+      }
+
+      const breakdownEl = document.getElementById('rsvp-breakdown-pills');
+      if (breakdownEl) {
+        breakdownEl.innerHTML = RSVP_CYCLE.map(
+          (r) => `
+            <div class="px-2.5 py-1.5 rounded atlas-paper border border-hairline text-ink flex items-center justify-between">
+              <span class="flex items-center gap-1.5 text-ink-secondary">
+                <span class="w-2 h-2 rounded-full" style="background:${r.dotColor}"></span>
+                <span>${r.label}</span>
+              </span>
+              <span class="font-bold text-ink">${counts[r.key]}</span>
+            </div>
+          `
+        ).join('');
+      }
     }
 
     function renderParticipantPinsList() {
@@ -1228,7 +1440,7 @@
       const countBadge = document.getElementById('pin-count-badge');
 
       if (countBadge) countBadge.textContent = String(state.pins.length);
-
+      updateRsvpSummaryCounters();
       if (!listEl || !emptyEl) return;
 
       if (state.pins.length === 0) {
@@ -1245,44 +1457,45 @@
           const rsvpObj = RSVP_CYCLE.find((r) => r.key === pin.rsvp) || RSVP_CYCLE[0];
           const route = state.routesByPinId[pin.id];
           const routeText = route
-            ? `🚗 ${route.km.toFixed(1)} km &bull; ~${Math.max(1, Math.round(route.min))} menit`
-            : 'Klik Cari Titik Tengah untuk hitung jarak';
+            ? `${route.km.toFixed(1)} km · ~${Math.max(1, Math.round(route.min))} mnt`
+            : `${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}`;
 
           return `
-            <div class="p-2.5 rounded-2xl bg-slate-800/75 hover:bg-slate-800 border border-slate-700/80 transition flex items-center justify-between gap-2.5">
+            <div class="p-2.5 rounded-lg atlas-surface atlas-hover border border-hairline transition flex items-center justify-between gap-2.5">
               <button
                 onclick="focusPinOnMap('${pin.id}')"
-                class="w-8 h-8 rounded-full text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-md"
+                class="w-7 h-7 rounded-full font-mono tabular-nums text-white font-bold text-xs flex items-center justify-center shrink-0"
                 style="background:${pin.color}"
-                title="Fokus ke pin di peta"
+                title="Fokus ke titik di peta"
               >
                 ${idx + 1}
               </button>
 
               <div onclick="focusPinOnMap('${pin.id}')" class="min-w-0 flex-1 cursor-pointer">
-                <div class="text-xs font-extrabold text-white truncate">${escapeHtml(pin.name)}</div>
-                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(pin.area)}</div>
-                <div class="text-[11px] font-bold text-sky-400 mt-0.5">${routeText}</div>
+                <div class="text-xs font-extrabold text-ink truncate">${escapeHtml(pin.name)}</div>
+                <div class="text-[11px] text-ink-secondary truncate">${escapeHtml(pin.area)}</div>
+                <div class="font-mono tabular-nums text-[10px] font-semibold text-ink-muted mt-0.5">${routeText}</div>
               </div>
 
               <div class="flex items-center gap-1 shrink-0">
                 <button
                   onclick="cyclePinRsvp('${pin.id}')"
-                  class="px-2 py-1 rounded-lg text-[10px] font-extrabold border transition ${rsvpObj.cls}"
-                  title="Klik untuk ganti status kehadiran"
+                  class="px-2 py-1 rounded text-[10px] font-bold atlas-subtle border border-hairline text-ink flex items-center gap-1.5"
+                  title="Klik untuk ubah status RSVP"
                 >
-                  ${rsvpObj.label}
+                  <span class="w-1.5 h-1.5 rounded-full" style="background:${rsvpObj.dotColor}"></span>
+                  <span>${rsvpObj.label}</span>
                 </button>
                 <button
                   onclick="openInlinePinEditor('${pin.id}')"
-                  class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition"
-                  title="Ubah nama titik"
+                  class="p-1.5 rounded text-ink-muted hover:text-ink atlas-hover transition"
+                  title="Ubah nama"
                 >
                   <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                 </button>
                 <button
                   onclick="removePin('${pin.id}')"
-                  class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-700 transition"
+                  class="p-1.5 rounded text-ink-muted hover:text-rose-600 atlas-hover transition"
                   title="Hapus titik"
                 >
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -1298,7 +1511,7 @@
     }
 
     // =========================================================================
-    // 5. SPREADING WAVE & CONVERGING PARTICLE CANVAS ANIMATION
+    // 5. 3-PHASE RADAR WAVE & TRIANGULATION CONVERGENCE ANIMATION
     // =========================================================================
     function resizeWaveCanvas() {
       const canvas = document.getElementById('wave-canvas');
@@ -1314,7 +1527,7 @@
       if (waveAnimFrameId) cancelAnimationFrame(waveAnimFrameId);
 
       const startTime = performance.now();
-      const totalDuration = 2300; // 2.3s rich multi-stage wave convergence
+      const totalDuration = 2250;
 
       waveAnimState = {
         pins: pins.map((p) => ({ lat: p.lat, lng: p.lng, color: p.color })),
@@ -1359,47 +1572,33 @@
         waveAnimState.target.lng,
       ]);
 
-      // Stage 1 & 2: Each participant pin emits 3 expanding radar waves + glowing energy orb toward midpoint
+      // FASE 1 & FASE 2: 3 Gelombang Sonar Konsentris + Garis Vektor Surveyor
       waveAnimState.pins.forEach((pin) => {
         const originPt = map.latLngToContainerPoint([pin.lat, pin.lng]);
         const distPx = Math.hypot(targetPt.x - originPt.x, targetPt.y - originPt.y);
-        const maxRadius = Math.max(110, distPx * 1.15);
+        const maxRadius = Math.max(115, distPx * 1.15);
 
-        // 3 staggered concentric spreading sonar waves per point
+        // Fase 1: 3 gelombang sonar konsentris menyebar berurutan
         for (let w = 0; w < 3; w++) {
-          const waveDelay = w * 0.14;
-          const localT = Math.min(1, Math.max(0, (progress - waveDelay) / 0.72));
+          const waveDelay = w * 0.13;
+          const localT = Math.min(1, Math.max(0, (progress - waveDelay) / 0.68));
           if (localT > 0 && localT < 1) {
             const eased = 1 - Math.pow(1 - localT, 3);
             const radius = eased * maxRadius;
-            const alpha = (1 - localT) * 0.65;
+            const alpha = (1 - localT) * 0.7;
 
             ctx.beginPath();
             ctx.arc(originPt.x, originPt.y, radius, 0, Math.PI * 2);
             ctx.strokeStyle = hexToRgba(pin.color, alpha);
-            ctx.lineWidth = 2.6 - w * 0.5;
+            ctx.lineWidth = w === 0 ? 2.4 : 1.5;
+            if (w === 2) ctx.setLineDash([5, 4]);
             ctx.stroke();
-
-            // Soft inner glow on primary wave
-            if (w === 0) {
-              const grad = ctx.createRadialGradient(
-                originPt.x,
-                originPt.y,
-                radius * 0.65,
-                originPt.x,
-                originPt.y,
-                radius
-              );
-              grad.addColorStop(0, hexToRgba(pin.color, 0));
-              grad.addColorStop(1, hexToRgba(pin.color, alpha * 0.25));
-              ctx.fillStyle = grad;
-              ctx.fill();
-            }
+            ctx.setLineDash([]);
           }
         }
 
-        // Converging glowing energy beam & particle traveling from each pin to midpoint
-        const travelT = Math.min(1, Math.max(0, (progress - 0.12) / 0.58));
+        // Fase 2: Garis vektor surveyor & pulsa sinyal menuju titik tengah
+        const travelT = Math.min(1, Math.max(0, (progress - 0.16) / 0.52));
         if (travelT > 0) {
           const easeTravel =
             travelT < 0.5
@@ -1409,32 +1608,31 @@
           const curX = originPt.x + (targetPt.x - originPt.x) * easeTravel;
           const curY = originPt.y + (targetPt.y - originPt.y) * easeTravel;
 
-          // Energy trail
-          const trailGrad = ctx.createLinearGradient(originPt.x, originPt.y, curX, curY);
-          trailGrad.addColorStop(0, hexToRgba(pin.color, 0.05));
-          trailGrad.addColorStop(1, hexToRgba(pin.color, 0.75 * (1 - Math.max(0, (progress - 0.7) / 0.3))));
+          const fadeTail = 1 - Math.max(0, (progress - 0.7) / 0.3);
           ctx.beginPath();
           ctx.moveTo(originPt.x, originPt.y);
           ctx.lineTo(curX, curY);
-          ctx.strokeStyle = trailGrad;
-          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = hexToRgba(pin.color, 0.6 * fadeTail);
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
           ctx.stroke();
+          ctx.setLineDash([]);
 
-          // Glowing head orb
           if (travelT < 1) {
             ctx.beginPath();
-            ctx.arc(curX, curY, 5.5, 0, Math.PI * 2);
-            ctx.fillStyle = '#ffffff';
-            ctx.shadowColor = pin.color;
-            ctx.shadowBlur = 14;
+            ctx.arc(curX, curY, 5, 0, Math.PI * 2);
+            ctx.fillStyle = pin.color;
             ctx.fill();
-            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.arc(curX, curY, 2.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fill();
           }
         }
       });
 
-      // Stage 3: Midpoint Starburst Explosion when waves converge (progress >= 0.66)
-      if (progress >= 0.66) {
+      // FASE 3: Target Lock Crosshair Presisi & Shockwave Ganda
+      if (progress >= 0.64) {
         if (!waveAnimState.revealed) {
           waveAnimState.revealed = true;
           if (typeof waveAnimState.onMidpointReveal === 'function') {
@@ -1442,45 +1640,36 @@
           }
         }
 
-        const burstT = (progress - 0.66) / 0.34;
+        const burstT = (progress - 0.64) / 0.36;
         const burstEase = 1 - Math.pow(1 - burstT, 3);
-        const burstRadius = burstEase * 140;
-        const burstAlpha = (1 - burstT) * 0.9;
+        const outerRadius = burstEase * 132;
+        const innerRadius = burstEase * 76;
+        const burstAlpha = (1 - burstT) * 0.88;
 
-        // Golden-Emerald Shockwave Ring
+        // Shockwave luar (Signal Vermilion)
         ctx.beginPath();
-        ctx.arc(targetPt.x, targetPt.y, burstRadius, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(251, 191, 36, ${burstAlpha})`;
-        ctx.lineWidth = 3.5;
+        ctx.arc(targetPt.x, targetPt.y, outerRadius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(217, 56, 30, ${burstAlpha})`;
+        ctx.lineWidth = 2.6;
         ctx.stroke();
 
+        // Shockwave dalam (Survey Emerald)
         ctx.beginPath();
-        ctx.arc(targetPt.x, targetPt.y, burstRadius * 0.68, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(16, 185, 129, ${burstAlpha})`;
-        ctx.lineWidth = 2.5;
+        ctx.arc(targetPt.x, targetPt.y, innerRadius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(27, 107, 80, ${burstAlpha})`;
+        ctx.lineWidth = 1.8;
         ctx.stroke();
 
-        // Radial Starburst Sparkles
-        const rayCount = 12;
-        for (let r = 0; r < rayCount; r++) {
-          const angle = (r / rayCount) * Math.PI * 2;
-          const rStart = burstRadius * 0.35;
-          const rEnd = burstRadius * 0.95;
-          ctx.beginPath();
-          ctx.moveTo(
-            targetPt.x + Math.cos(angle) * rStart,
-            targetPt.y + Math.sin(angle) * rStart
-          );
-          ctx.lineTo(
-            targetPt.x + Math.cos(angle) * rEnd,
-            targetPt.y + Math.sin(angle) * rEnd
-          );
-          ctx.strokeStyle = r % 2 === 0
-            ? `rgba(251, 191, 36, ${burstAlpha})`
-            : `rgba(52, 211, 153, ${burstAlpha})`;
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
+        // Garis bidik crosshair presisi
+        const crossLen = 28 + burstEase * 32;
+        ctx.beginPath();
+        ctx.moveTo(targetPt.x - crossLen, targetPt.y);
+        ctx.lineTo(targetPt.x + crossLen, targetPt.y);
+        ctx.moveTo(targetPt.x, targetPt.y - crossLen);
+        ctx.lineTo(targetPt.x, targetPt.y + crossLen);
+        ctx.strokeStyle = `rgba(217, 56, 30, ${burstAlpha * 0.85})`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       }
 
       ctx.restore();
@@ -1497,45 +1686,45 @@
     }
 
     // =========================================================================
-    // 6. MIDPOINT CALCULATION, OSRM ROAD ROUTING & FAIRNESS SCORE
+    // 6. MIDPOINT CALCULATION, DRAGGABLE MIDPOINT, OSRM & FAIRNESS SCORE
     // =========================================================================
     async function triggerFindMidpoint() {
       if (state.pins.length < 2) {
-        showToast('Taruh minimal 2 titik di peta dulu ya!', 'warning');
+        showToast('Tandai minimal 2 titik peserta di peta');
         return;
       }
 
       closeInlinePinEditor();
 
-      const center = computeSphericalMidpoint(state.pins);
+      const center = computeFairGeometricMedian(state.pins);
 
-      // Frame camera so all pins + midpoint are clearly visible
       if (map) {
         map.invalidateSize();
         const bounds = L.latLngBounds(state.pins.map((p) => [p.lat, p.lng]));
         bounds.extend([center.lat, center.lng]);
-        map.fitBounds(bounds, { padding: [56, 56], maxZoom: 15, animate: true });
+        map.flyToBounds(bounds, { ...getMapFitPadding(), maxZoom: 15, duration: 0.75 });
       }
 
       state.midpoint = {
         lat: center.lat,
         lng: center.lng,
-        title: 'Titik Tengah Geografis',
-        subtitle: 'Mencari alamat & rute terbaik...',
+        title: 'Titik Tengah Adil',
+        subtitle: 'Memuat nama jalan & area...',
         isSpotVenue: false,
       };
       state.geometricCenter = { ...state.midpoint };
 
-      // Play spreading wave animation and reveal midpoint marker at convergence
+      const resetBtn = document.getElementById('reset-midpoint-btn');
+      if (resetBtn) resetBtn.classList.add('hidden');
+
       startSpreadingWaveAnimation(state.pins, center, () => {
         renderMidpointMarker();
         const replayBtn = document.getElementById('replay-anim-btn');
         if (replayBtn) replayBtn.classList.remove('hidden');
       });
 
-      // Parallel background data enrichment: Reverse geocode + OSRM Routes + Nearby Spots
       reverseGeocodeArea(center.lat, center.lng).then((areaName) => {
-        const label = areaName ? `Titik Tengah (${areaName})` : 'Titik Tengah Geografis';
+        const label = areaName ? `Sekitar ${areaName}` : 'Titik Tengah Adil';
         const sub = areaName || `${center.lat.toFixed(5)}, ${center.lng.toFixed(5)}`;
         state.geometricCenter.title = label;
         state.geometricCenter.subtitle = sub;
@@ -1556,13 +1745,13 @@
       if (state.pins.length < 2) return;
       const target = state.midpoint
         ? { lat: state.midpoint.lat, lng: state.midpoint.lng }
-        : computeSphericalMidpoint(state.pins);
+        : computeFairGeometricMedian(state.pins);
 
       if (map) {
         map.invalidateSize();
         const bounds = L.latLngBounds(state.pins.map((p) => [p.lat, p.lng]));
         bounds.extend([target.lat, target.lng]);
-        map.fitBounds(bounds, { padding: [56, 56], maxZoom: 15, animate: true });
+        map.flyToBounds(bounds, { ...getMapFitPadding(), maxZoom: 15, duration: 0.65 });
       }
 
       startSpreadingWaveAnimation(state.pins, target, () => {
@@ -1594,14 +1783,21 @@
       if (midpointMarker) map.removeLayer(midpointMarker);
 
       const iconHtml = `
-        <div class="midpoint-beacon-wrap">
+        <div class="midpoint-beacon-wrap" title="Geser pin untuk menyesuaikan lokasi titik kumpul">
           <div class="midpoint-pulse-ring"></div>
           <div class="midpoint-core">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <line x1="12" y1="2" x2="12" y2="6" />
+              <line x1="12" y1="18" x2="12" y2="22" />
+              <line x1="2" y1="12" x2="6" y2="12" />
+              <line x1="18" y1="12" x2="22" y2="12" />
             </svg>
           </div>
-          <div class="midpoint-badge">🎯 ${escapeHtml(state.midpoint.title)}</div>
+          <div class="midpoint-badge">
+            <span style="width:6px;height:6px;border-radius:9999px;background:#D9381E;display:inline-block;"></span>
+            <span>${escapeHtml(state.midpoint.title)}</span>
+          </div>
         </div>
       `;
 
@@ -1614,8 +1810,35 @@
 
       midpointMarker = L.marker([state.midpoint.lat, state.midpoint.lng], {
         icon,
+        draggable: true,
         zIndexOffset: 900,
       }).addTo(map);
+
+      midpointMarker.on('dragend', async (e) => {
+        const pos = e.target.getLatLng();
+        state.midpoint.lat = pos.lat;
+        state.midpoint.lng = pos.lng;
+        state.midpoint.isSpotVenue = true;
+        state.midpoint.title = 'Titik Kumpul Kustom';
+        state.midpoint.subtitle = `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+
+        const resetBtn = document.getElementById('reset-midpoint-btn');
+        if (resetBtn && state.geometricCenter) resetBtn.classList.remove('hidden');
+
+        renderMidpointMarker();
+        if (state.pins.length >= 2) {
+          await calculateRoutesAndFairness();
+        }
+        const area = await reverseGeocodeArea(pos.lat, pos.lng);
+        if (area && state.midpoint) {
+          state.midpoint.title = `Sekitar ${area}`;
+          state.midpoint.subtitle = area;
+          renderMidpointMarker();
+          updateMidpointCardUI();
+        }
+        fetchNearbySpotsOverpass(pos.lat, pos.lng);
+        syncUrlHashState();
+      });
     }
 
     async function calculateRoutesAndFairness() {
@@ -1626,8 +1849,11 @@
 
       const routePromises = state.pins.map(async (pin) => {
         try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 6500);
           const url = `https://router.project-osrm.org/route/v1/driving/${pin.lng},${pin.lat};${target.lng},${target.lat}?overview=full&geometries=geojson`;
-          const resp = await fetch(url);
+          const resp = await fetch(url, { signal: controller.signal });
+          clearTimeout(timer);
           if (!resp.ok) throw new Error('OSRM HTTP error');
           const data = await resp.json();
           if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
@@ -1643,7 +1869,7 @@
             return;
           }
         } catch (err) {
-          // Graceful fallback to Haversine straight-line estimate
+          // Fallback Haversine otomatis jika OSRM lambat/gagal
         }
 
         const straightKm = haversineKm(pin.lat, pin.lng, target.lat, target.lng);
@@ -1676,29 +1902,29 @@
         const route = state.routesByPinId[pin.id];
         if (!route || !route.coords || route.coords.length === 0) return;
 
-        // Outer glow polyline
+        // Casing line for crisp contrast across light & dark tiles
         L.polyline(route.coords, {
-          color: pin.color,
-          weight: 7,
-          opacity: 0.22,
+          color: '#14171A',
+          weight: 5.5,
+          opacity: 0.34,
           lineCap: 'round',
         }).addTo(routesLayer);
 
-        // Main crisp route polyline
+        // Colored route polyline
         L.polyline(route.coords, {
           color: pin.color,
-          weight: 3.5,
-          opacity: 0.9,
-          dashArray: route.isRoad ? null : '7, 7',
+          weight: 3.2,
+          opacity: 0.94,
+          dashArray: route.isRoad ? null : '6, 6',
           lineCap: 'round',
         }).addTo(routesLayer);
 
-        // Mid-segment pill badge showing distance & minutes
+        // Monospace distance & duration badge ("9.2 km • 11 mnt")
         const midIdx = Math.floor(route.coords.length / 2);
         const midCoord = route.coords[midIdx];
         if (midCoord) {
           const pillIcon = L.divIcon({
-            html: `<div class="route-pill-badge" style="border-color:${pin.color}66">${route.km.toFixed(1)} km &bull; ${Math.max(1, Math.round(route.min))} mnt</div>`,
+            html: `<div class="route-pill-badge" style="border-left: 3px solid ${pin.color}">${route.km.toFixed(1)} km • ${Math.max(1, Math.round(route.min))} mnt</div>`,
             className: '',
             iconSize: [0, 0],
             iconAnchor: [0, 0],
@@ -1716,12 +1942,19 @@
 
       document.getElementById('midpoint-venue-title').textContent = state.midpoint.title;
       document.getElementById('midpoint-venue-subtitle').textContent = state.midpoint.subtitle;
+      document.getElementById('midpoint-coords-mono').textContent = `${state.midpoint.lat.toFixed(5)}, ${state.midpoint.lng.toFixed(5)}`;
       document.getElementById('routing-mode-badge').textContent = anyRoadRoute
-        ? 'Rute Jalan OSRM'
-        : 'Estimasi Jarak';
+        ? 'Rute OSRM'
+        : 'Estimasi Haversine';
 
       const routes = state.pins.map((p) => state.routesByPinId[p.id]).filter(Boolean);
-      if (routes.length === 0) return;
+      if (routes.length === 0) {
+        document.getElementById('fairness-percent-text').textContent = 'Menunggu rute';
+        document.getElementById('metric-avg-km').textContent = '- km';
+        document.getElementById('metric-avg-min').textContent = '- mnt';
+        document.getElementById('metric-diff-min').textContent = '- mnt';
+        return;
+      }
 
       const kms = routes.map((r) => r.km);
       const mins = routes.map((r) => r.min);
@@ -1732,13 +1965,12 @@
       const minMin = Math.min(...mins);
       const diffMin = Math.max(0, maxMin - minMin);
 
-      // Compute fairness score (0 - 100%) based on relative variance in travel time
       const spreadRatio = avgMin > 0 ? diffMin / (avgMin * 2) : 0;
-      const fairnessScore = Math.round(Math.max(45, Math.min(99, (1 - spreadRatio * 0.65) * 100)));
+      const fairnessScore = Math.round(Math.max(40, Math.min(99, (1 - spreadRatio * 0.65) * 100)));
 
       let fairnessLabel = 'Sangat Adil';
-      if (fairnessScore < 70) fairnessLabel = 'Cukup Adil';
-      else if (fairnessScore < 85) fairnessLabel = 'Adil';
+      if (fairnessScore < 70) fairnessLabel = 'Perlu Penyesuaian';
+      else if (fairnessScore < 85) fairnessLabel = 'Cukup Adil';
 
       document.getElementById('fairness-percent-text').textContent = `${fairnessScore}% ${fairnessLabel}`;
       document.getElementById('fairness-progress-bar').style.width = `${fairnessScore}%`;
@@ -1753,21 +1985,41 @@
     }
 
     // =========================================================================
-    // 7. FREE OVERPASS API + PHOTON GEOCODING & NEARBY HANGOUT SPOTS
+    // 7. OVERPASS API + PHOTON/NOMINATIM GEOCODING & NEARBY VENUES
     // =========================================================================
     async function reverseGeocodeArea(lat, lng) {
+      // Primary: Photon Komoot Reverse Geocoding
       try {
         const resp = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`);
-        if (!resp.ok) return null;
-        const data = await resp.json();
-        if (data.features && data.features.length > 0) {
-          const props = data.features[0].properties || {};
-          const parts = [props.name || props.street, props.district || props.suburb, props.city]
-            .filter(Boolean);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data.features && data.features.length > 0) {
+            const props = data.features[0].properties || {};
+            const parts = [props.name || props.street, props.district || props.suburb, props.city]
+              .filter(Boolean);
+            if (parts.length > 0) return parts.slice(0, 2).join(', ');
+          }
+        }
+      } catch (err) {
+        // Fallback to Nominatim
+      }
+
+      // Secondary Fallback: Nominatim OpenStreetMap Reverse Geocoding
+      try {
+        const nomResp = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`
+        );
+        if (nomResp.ok) {
+          const nomData = await nomResp.json();
+          const addr = nomData.address || {};
+          const parts = [
+            addr.road || addr.neighbourhood || addr.suburb,
+            addr.city_district || addr.city || addr.town,
+          ].filter(Boolean);
           if (parts.length > 0) return parts.slice(0, 2).join(', ');
         }
       } catch (err) {
-        // Fallback silent
+        // Silent fallback
       }
       return null;
     }
@@ -1794,7 +2046,7 @@
           const data = await resp.json();
           renderPhotonDropdown(data.features || []);
         } catch (err) {
-          // Ignore transient network errors
+          // Ignore transient errors
         }
       }, 280);
     }
@@ -1804,7 +2056,7 @@
       if (!dropdown) return;
 
       if (!features || features.length === 0) {
-        dropdown.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">Lokasi tidak ditemukan</div>`;
+        dropdown.innerHTML = `<div class="p-3 text-xs text-ink-muted text-center">Lokasi tidak ditemukan</div>`;
         dropdown.classList.remove('hidden');
         return;
       }
@@ -1817,21 +2069,39 @@
           const sub = [props.street, props.district, props.city, props.country]
             .filter(Boolean)
             .join(', ');
+          const safeTitle = escapeHtml(title).replace(/'/g, "\\'");
+          const safeSub = escapeHtml(sub).replace(/'/g, "\\'");
 
           return `
-            <button
-              onclick="selectPhotonSearchResult(${lat}, ${lng}, '${escapeHtml(title).replace(/'/g, "\\'")}', '${escapeHtml(sub).replace(/'/g, "\\'")}')"
-              class="w-full px-3.5 py-2.5 text-left hover:bg-slate-800 border-b border-slate-800/80 last:border-none flex items-start gap-2.5 transition"
-            >
-              <i data-lucide="map-pin" class="w-4 h-4 text-indigo-400 mt-0.5 shrink-0"></i>
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-extrabold text-white truncate">${escapeHtml(title)}</div>
-                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(sub)}</div>
+            <div class="px-3.5 py-2.5 atlas-hover border-b border-hairline last:border-none flex items-center justify-between gap-2 transition">
+              <div
+                onclick="selectPhotonAsParticipant(${lat}, ${lng}, '${safeTitle}', '${safeSub}')"
+                class="min-w-0 flex-1 cursor-pointer flex items-start gap-2.5"
+              >
+                <i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--accent-vermilion);"></i>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-extrabold text-ink truncate">${escapeHtml(title)}</div>
+                  <div class="text-[11px] text-ink-secondary truncate">${escapeHtml(sub)}</div>
+                </div>
               </div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 shrink-0">
-                + Titik
-              </span>
-            </button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  onclick="selectPhotonAsParticipant(${lat}, ${lng}, '${safeTitle}', '${safeSub}')"
+                  class="font-mono text-[10px] font-bold px-2 py-1 rounded atlas-subtle atlas-hover text-ink border border-hairline"
+                  title="Tambahkan sebagai Titik Peserta"
+                >
+                  + Peserta
+                </button>
+                <button
+                  onclick="selectPhotonAsMidpoint(${lat}, ${lng}, '${safeTitle}', '${safeSub}')"
+                  class="font-mono text-[10px] font-bold px-2 py-1 rounded text-white"
+                  style="background-color: var(--accent-emerald);"
+                  title="Tetapkan sebagai Lokasi Titik Kumpul"
+                >
+                  Titik Kumpul
+                </button>
+              </div>
+            </div>
           `;
         })
         .join('');
@@ -1840,7 +2110,7 @@
       refreshIcons();
     }
 
-    function selectPhotonSearchResult(lat, lng, title, subtitle) {
+    function selectPhotonAsParticipant(lat, lng, title, subtitle) {
       clearPhotonSearch();
       addParticipantPin({
         lat,
@@ -1850,6 +2120,16 @@
         openInlineEditor: true,
       });
       if (map) map.flyTo([lat, lng], 15, { animate: true });
+    }
+
+    function selectPhotonAsMidpoint(lat, lng, title, subtitle) {
+      clearPhotonSearch();
+      setCustomMidpointFromLocation({
+        lat,
+        lng,
+        title,
+        subtitle: subtitle || title,
+      });
     }
 
     function clearPhotonSearch() {
@@ -1864,17 +2144,17 @@
     async function fetchNearbySpotsOverpass(lat, lng) {
       const listEl = document.getElementById('nearby-spots-list');
       if (listEl) {
-        listEl.innerHTML = `<div class="p-4 rounded-2xl bg-slate-800/40 text-center text-xs text-slate-400 animate-pulse">Mencari kafe, restoran &amp; mall di sekitar titik tengah...</div>`;
+        listEl.innerHTML = `<div class="p-4 rounded-lg atlas-paper border border-hairline text-center text-[11px] text-ink-secondary">Memindai kafe, resto, mall &amp; taman dalam radius 2 km...</div>`;
       }
 
       const query = `
         [out:json][timeout:12];
         (
-          node["amenity"~"cafe|restaurant|fast_food"](around:1800,${lat},${lng});
-          node["shop"="mall"](around:2200,${lat},${lng});
-          way["shop"="mall"](around:2200,${lat},${lng});
-          node["leisure"="park"](around:1800,${lat},${lng});
-          way["leisure"="park"](around:1800,${lat},${lng});
+          node["amenity"~"cafe|restaurant|fast_food"](around:2000,${lat},${lng});
+          node["shop"="mall"](around:2000,${lat},${lng});
+          way["shop"="mall"](around:2000,${lat},${lng});
+          node["leisure"="park"](around:2000,${lat},${lng});
+          way["leisure"="park"](around:2000,${lat},${lng});
         );
         out center 25;
       `;
@@ -1882,10 +2162,15 @@
       let parsedSpots = [];
 
       try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 9000);
         const resp = await fetch('https://overpass-api.de/api/interpreter', {
           method: 'POST',
           body: 'data=' + encodeURIComponent(query),
+          signal: controller.signal,
         });
+        clearTimeout(timer);
+
         if (resp.ok) {
           const data = await resp.json();
           const seenNames = new Set();
@@ -1899,29 +2184,24 @@
             if (!sLat || !sLng) continue;
 
             let category = 'cafe';
-            let emoji = '☕';
             let catLabel = 'Kafe';
             if (tags.shop === 'mall') {
               category = 'mall';
-              emoji = '🛍️';
-              catLabel = 'Mall / Plaza';
+              catLabel = 'Mall';
             } else if (tags.leisure === 'park') {
               category = 'park';
-              emoji = '🌳';
-              catLabel = 'Taman / Ruang Terbuka';
+              catLabel = 'Taman';
             } else if (tags.amenity === 'restaurant' || tags.amenity === 'fast_food') {
               category = 'restaurant';
-              emoji = '🍜';
-              catLabel = 'Restoran';
+              catLabel = 'Resto';
             }
 
             parsedSpots.push({
               id: 'spot_' + el.id,
               name: tags.name,
               category,
-              emoji,
               catLabel,
-              address: tags['addr:street'] || `${haversineKm(lat, lng, sLat, sLng).toFixed(2)} km dari pusat`,
+              address: tags['addr:street'] || 'Sekitar Titik Tengah',
               lat: sLat,
               lng: sLng,
               distKm: haversineKm(lat, lng, sLat, sLng),
@@ -1929,10 +2209,9 @@
           }
         }
       } catch (err) {
-        // Fallback handled below
+        // Fallback otomatis bila server Overpass timeout
       }
 
-      // Fallback via Photon if Overpass is busy
       if (parsedSpots.length === 0) {
         try {
           const fallbackResp = await fetch(
@@ -1948,8 +2227,7 @@
                 id: 'fb_spot_' + idx,
                 name: props.name,
                 category: 'cafe',
-                emoji: '☕',
-                catLabel: 'Kafe & Nongkrong',
+                catLabel: 'Kafe',
                 address: props.street || props.district || 'Sekitar Titik Tengah',
                 lat: sLat,
                 lng: sLng,
@@ -1975,9 +2253,9 @@
       state.activeSpotCategory = cat;
       document.querySelectorAll('.spot-cat-chip').forEach((btn) => {
         if (btn.getAttribute('data-spot-cat') === cat) {
-          btn.className = 'spot-cat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500 text-slate-950';
+          btn.className = 'spot-cat-chip px-2.5 py-1 rounded-md text-[11px] font-bold btn-vermilion';
         } else {
-          btn.className = 'spot-cat-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
+          btn.className = 'spot-cat-chip px-2.5 py-1 rounded-md text-[11px] font-semibold atlas-subtle atlas-hover text-ink-secondary border border-hairline';
         }
       });
       renderNearbySpots();
@@ -1994,14 +2272,15 @@
           : state.spots.filter((s) => s.category === state.activeSpotCategory);
 
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="p-4 rounded-2xl bg-slate-800/40 border border-slate-800 text-center text-xs text-slate-400">Belum ada spot ditemukan untuk kategori ini. Coba kategori <strong>Semua</strong>.</div>`;
+        listEl.innerHTML = `<div class="p-4 rounded-lg atlas-paper border border-hairline text-center text-[11px] text-ink-secondary">Tidak ada spot pada kategori ini. Pilih filter <strong>Semua</strong>.</div>`;
         return;
       }
 
       filtered.forEach((spot) => {
+        const iconSvg = SPOT_CATEGORY_SVG[spot.category] || SPOT_CATEGORY_SVG.cafe;
         if (spotsLayer) {
           const spotIcon = L.divIcon({
-            html: `<div class="spot-pin-dot" title="${escapeHtml(spot.name)}">${spot.emoji}</div>`,
+            html: `<div class="spot-pin-dot" title="${escapeHtml(spot.name)}">${iconSvg}</div>`,
             className: '',
             iconSize: [0, 0],
             iconAnchor: [0, 0],
@@ -2014,33 +2293,33 @@
 
       listEl.innerHTML = filtered
         .map((spot) => {
+          const iconSvg = SPOT_CATEGORY_SVG[spot.category] || SPOT_CATEGORY_SVG.cafe;
           const isSelected =
             state.midpoint &&
             state.midpoint.isSpotVenue &&
             state.midpoint.title === spot.name;
 
           return `
-            <div class="p-3 rounded-2xl border transition flex items-center justify-between gap-2.5 ${
-              isSelected
-                ? 'bg-emerald-950/60 border-emerald-500/60'
-                : 'bg-slate-800/70 hover:bg-slate-800 border-slate-700/80'
+            <div class="p-2.5 rounded-lg atlas-surface atlas-hover border transition flex items-center justify-between gap-2.5 ${
+              isSelected ? 'border-strong' : 'border-hairline'
             }">
-              <div class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-base shrink-0">
-                ${spot.emoji}
+              <div class="w-8 h-8 rounded-md atlas-subtle border border-hairline flex items-center justify-center shrink-0" style="color: var(--accent-emerald);">
+                ${iconSvg}
               </div>
               <div class="min-w-0 flex-1">
-                <div class="text-xs font-extrabold text-white truncate">${escapeHtml(spot.name)}</div>
-                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(spot.catLabel)} &bull; ${spot.distKm.toFixed(2)} km dari pusat</div>
+                <div class="text-xs font-extrabold text-ink truncate">${escapeHtml(spot.name)}</div>
+                <div class="font-mono tabular-nums text-[10px] text-ink-secondary truncate">${escapeHtml(spot.catLabel)} · ${spot.distKm.toFixed(2)} km dari pusat</div>
               </div>
               <button
                 onclick="selectSpotAsMidpoint('${spot.id}')"
-                class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 transition ${
+                class="px-2.5 py-1.5 rounded-md text-[11px] font-bold shrink-0 transition ${
                   isSelected
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                    ? 'text-white'
+                    : 'atlas-subtle atlas-hover text-ink border border-hairline'
                 }"
+                style="${isSelected ? 'background-color: var(--accent-emerald);' : ''}"
               >
-                ${isSelected ? 'Terpilih' : 'Pilih'}
+                ${isSelected ? 'Terpilih' : 'Pilih Jadi Titik Kumpul'}
               </button>
             </div>
           `;
@@ -2067,7 +2346,7 @@
       renderNearbySpots();
       await calculateRoutesAndFairness();
       if (map) map.flyTo([spot.lat, spot.lng], 15, { animate: true });
-      showToast(`Titik kumpul diatur ke ${spot.name}`, 'success');
+      showToast(`Titik kumpul dipindahkan ke ${spot.name}`);
     }
 
     async function resetToGeometricMidpoint() {
@@ -2081,11 +2360,11 @@
       renderNearbySpots();
       await calculateRoutesAndFairness();
       focusMidpoint();
-      showToast('Kembali ke titik tengah geografis', 'info');
+      showToast('Kembali ke titik tengah adil');
     }
 
     // =========================================================================
-    // 8. DEMO PRESET & BROWSER GEOLOCATION
+    // 8. DEMO PRESET (4 TITIK JABODETABEK) & BROWSER GEOLOCATION
     // =========================================================================
     function loadDemoFourPoints() {
       state.pins = [];
@@ -2119,11 +2398,11 @@
 
     function addMyLocationPin() {
       if (!navigator.geolocation) {
-        showToast('Browser tidak mendukung GPS / Geolokasi', 'warning');
+        showToast('Peramban tidak mendukung geolokasi');
         return;
       }
 
-      showToast('Mendeteksi lokasi GPS kamu...', 'info');
+      showToast('Mendeteksi koordinat GPS Anda...');
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const { latitude, longitude } = pos.coords;
@@ -2134,17 +2413,17 @@
             openInlineEditor: false,
           });
           if (map) map.flyTo([latitude, longitude], 15, { animate: true });
-          showToast('Lokasi GPS kamu berhasil ditambahkan!', 'success');
+          showToast('Lokasi GPS berhasil ditambahkan');
         },
         () => {
-          showToast('Izin lokasi ditolak atau GPS tidak aktif', 'warning');
+          showToast('Akses GPS ditolak atau tidak tersedia');
         },
         { enableHighAccuracy: true, timeout: 8000 }
       );
     }
 
     // =========================================================================
-    // 9. SIDEBAR TABS, MOBILE SHEET & CAMERA FIT
+    // 9. STUDIO TABS, MOBILE SHEET & VIEWPORT CONTROLS
     // =========================================================================
     function switchSidebarTab(tabKey) {
       state.activeTab = tabKey;
@@ -2155,26 +2434,32 @@
         if (!navBtn || !panel) return;
 
         if (key === tabKey) {
-          navBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-slate-700 text-white shadow-xs';
+          navBtn.className = 'py-1.5 px-2 rounded-md text-xs font-bold transition flex items-center justify-center gap-1.5 atlas-surface text-ink border border-hairline';
           panel.classList.remove('hidden');
         } else {
-          navBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white';
+          navBtn.className = 'py-1.5 px-2 rounded-md text-xs font-semibold transition flex items-center justify-center gap-1.5 text-ink-secondary hover:text-ink';
           panel.classList.add('hidden');
         }
       });
 
-      if (tabKey === 'share') updateInvitationPreview();
+      if (tabKey === 'share') {
+        updateRsvpSummaryCounters();
+        updateInvitationPreview();
+      }
     }
 
     function toggleDesktopSidebar() {
-      const panel = document.getElementById('sidebar-panel');
-      if (!panel) return;
+      const dock = document.getElementById('floating-dock');
+      const topBar = document.getElementById('top-floating-controls');
+      if (!dock) return;
       state.sidebarCollapsed = !state.sidebarCollapsed;
 
       if (state.sidebarCollapsed) {
-        panel.classList.add('desktop-collapsed');
+        dock.classList.add('desktop-collapsed');
+        if (topBar) topBar.classList.remove('md:left-[438px]');
       } else {
-        panel.classList.remove('desktop-collapsed');
+        dock.classList.remove('desktop-collapsed');
+        if (topBar) topBar.classList.add('md:left-[438px]');
       }
 
       setTimeout(() => {
@@ -2182,22 +2467,22 @@
           map.invalidateSize();
           resizeWaveCanvas();
         }
-      }, 320);
+      }, 300);
     }
 
     function cycleMobileSheet() {
-      const panel = document.getElementById('sidebar-panel');
-      if (!panel) return;
+      const dock = document.getElementById('floating-dock');
+      if (!dock) return;
 
       if (state.mobileSheetMode === 'half') {
         state.mobileSheetMode = 'full';
-        panel.style.height = '76vh';
+        dock.style.height = '76vh';
       } else if (state.mobileSheetMode === 'full') {
         state.mobileSheetMode = 'mini';
-        panel.style.height = '24vh';
+        dock.style.height = '24vh';
       } else {
         state.mobileSheetMode = 'half';
-        panel.style.height = '52vh';
+        dock.style.height = '52vh';
       }
 
       setTimeout(() => {
@@ -2205,7 +2490,7 @@
           map.invalidateSize();
           resizeWaveCanvas();
         }
-      }, 320);
+      }, 300);
     }
 
     function fitAllMarkers() {
@@ -2221,11 +2506,11 @@
         map.flyTo(pts[0], 14);
         return;
       }
-      map.fitBounds(L.latLngBounds(pts), { padding: [56, 56], maxZoom: 15 });
+      map.flyToBounds(L.latLngBounds(pts), { ...getMapFitPadding(), maxZoom: 15, duration: 0.65 });
     }
 
     // =========================================================================
-    // 10. URL HASH ENCODING (#data=...) & WHATSAPP / GOOGLE MAPS SHARING
+    // 10. URL HASH STATE (#data=...) & WHATSAPP / GOOGLE MAPS SHARING
     // =========================================================================
     function updateEventMeta() {
       const titleEl = document.getElementById('event-title-input');
@@ -2241,16 +2526,20 @@
     }
 
     function buildInvitationText() {
-      const venueTitle = state.midpoint ? state.midpoint.title : 'Belum dipilih';
+      const venueTitle = state.midpoint ? state.midpoint.title : 'Belum ditentukan';
+      const coordsLine = state.midpoint
+        ? `${state.midpoint.lat.toFixed(5)}, ${state.midpoint.lng.toFixed(5)}`
+        : '-';
       const gmapsLink = state.midpoint
         ? `https://www.google.com/maps/search/?api=1&query=${state.midpoint.lat.toFixed(6)},${state.midpoint.lng.toFixed(6)}`
         : window.location.href;
 
       const lines = [
-        `📍 *UNDANGAN TITIK KUMPUL*`,
+        `*UNDANGAN TITIK KUMPUL*`,
         `Acara: *${state.eventMeta.title}*`,
         `Waktu: ${state.eventMeta.time}`,
-        `Lokasi Kumpul: *${venueTitle}*`,
+        `Lokasi Temu: *${venueTitle}*`,
+        `Koordinat: ${coordsLine}`,
       ];
 
       if (state.eventMeta.note) {
@@ -2258,16 +2547,16 @@
       }
 
       if (state.pins.length > 0) {
-        lines.push('', '*Daftar Peserta:*');
+        lines.push('', '*Daftar Peserta & Estimasi Perjalanan:*');
         state.pins.forEach((p, idx) => {
           const rsvpObj = RSVP_CYCLE.find((r) => r.key === p.rsvp) || RSVP_CYCLE[0];
           const route = state.routesByPinId[p.id];
-          const distStr = route ? ` (${route.km.toFixed(1)} km / ~${Math.max(1, Math.round(route.min))} mnt)` : '';
+          const distStr = route ? ` (${route.km.toFixed(1)} km · ~${Math.max(1, Math.round(route.min))} mnt)` : '';
           lines.push(`${idx + 1}. ${p.name} [${rsvpObj.label}]${distStr}`);
         });
       }
 
-      lines.push('', `🗺️ Google Maps: ${gmapsLink}`);
+      lines.push('', `Buka di Google Maps: ${gmapsLink}`);
       return lines.join('\n');
     }
 
@@ -2285,20 +2574,20 @@
       ta.select();
       try {
         document.execCommand('copy');
-        showToast(successMsg, 'success');
+        showToast(successMsg);
       } catch (err) {
-        showToast('Gagal menyalin teks', 'warning');
+        showToast('Gagal menyalin teks');
       }
       document.body.removeChild(ta);
     }
 
     function copyShareSummary() {
-      copyTextFallback(buildInvitationText(), 'Teks undangan berhasil disalin!');
+      copyTextFallback(buildInvitationText(), 'Teks undangan disalin');
     }
 
     function copyShareUrl() {
       syncUrlHashState();
-      copyTextFallback(window.location.href, 'Link peta interaktif berhasil disalin!');
+      copyTextFallback(window.location.href, 'Link peta berhasil disalin');
     }
 
     function shareToWhatsApp() {
@@ -2307,7 +2596,7 @@
     }
 
     function openMidpointInGoogleMaps() {
-      const target = state.midpoint || computeSphericalMidpoint(state.pins);
+      const target = state.midpoint || computeFairGeometricMedian(state.pins);
       const url = `https://www.google.com/maps/search/?api=1&query=${target.lat.toFixed(6)},${target.lng.toFixed(6)}`;
       window.open(url, '_blank', 'noopener');
     }
@@ -2336,7 +2625,7 @@
         const encoded = utf8ToBase64(JSON.stringify(payload));
         history.replaceState(null, '', '#data=' + encoded);
       } catch (err) {
-        // Ignore hash sync errors in sandboxed iframes
+        // Ignore hash sync errors
       }
     }
 
@@ -2360,7 +2649,7 @@
         if (Array.isArray(parsed.pins) && parsed.pins.length > 0) {
           state.pins = parsed.pins.map((p, idx) => ({
             id: 'restored_pin_' + idx,
-            name: p.n || `Teman ${idx + 1}`,
+            name: p.n || `Peserta ${idx + 1}`,
             area: p.a || '',
             lat: p.la,
             lng: p.ln,
@@ -2389,7 +2678,7 @@
           return true;
         }
       } catch (err) {
-        // Invalid hash ignored
+        // Ignore invalid hash
       }
       return false;
     }
@@ -2416,8 +2705,9 @@
     window.cycleMobileSheet = cycleMobileSheet;
     window.handlePhotonSearch = handlePhotonSearch;
     window.clearPhotonSearch = clearPhotonSearch;
-    window.selectPhotonSearchResult = selectPhotonSearchResult;
-    window.setMapLayer = setMapLayer;
+    window.selectPhotonAsParticipant = selectPhotonAsParticipant;
+    window.selectPhotonAsMidpoint = selectPhotonAsMidpoint;
+    window.toggleRoadLabelOverlay = toggleRoadLabelOverlay;
     window.closeInlinePinEditor = closeInlinePinEditor;
     window.saveInlinePinName = saveInlinePinName;
     window.deleteInlinePin = deleteInlinePin;
